@@ -10,6 +10,7 @@ const server = http.createServer((req, res) => {
 });
 
 const rooms = new Map(); // code -> { host, guest, ch }
+let waiting = null, quickId = 0; // the player waiting for a random opponent
 const wss = new WebSocketServer({ server, maxPayload: 256 * 1024 });
 const send = (ws, msg) => { if (ws && ws.readyState === 1) ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
 
@@ -20,7 +21,20 @@ wss.on('connection', ws => {
     const text = data.toString();
     let m;
     try { m = JSON.parse(text); } catch { return; }
-    if (m.t === 'host' && !ws.code) {
+    if (m.t === 'quick' && !ws.code) {
+      if (waiting && waiting !== ws && waiting.readyState === 1) {
+        const host = waiting;
+        waiting = null;
+        const code = 'q' + ++quickId;
+        rooms.set(code, { host, guest: ws });
+        host.code = ws.code = code;
+        send(host, { t: 'start', ch: m.ch });
+        send(ws, { t: 'joined' });
+      } else {
+        waiting = ws;
+        send(ws, { t: 'wait' });
+      }
+    } else if (m.t === 'host' && !ws.code) {
       let code;
       do code = String(1000 + Math.floor(Math.random() * 9000)); while (rooms.has(code));
       rooms.set(code, { host: ws, guest: null, ch: m.ch });
@@ -39,6 +53,7 @@ wss.on('connection', ws => {
     }
   });
   ws.on('close', () => {
+    if (waiting === ws) waiting = null;
     const room = rooms.get(ws.code);
     if (!room) return;
     send(room.host === ws ? room.guest : room.host, { t: 'bye' });

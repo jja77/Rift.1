@@ -32,7 +32,7 @@ h1{margin:0;font-size:28px}p{margin:0;color:#999;font-size:13px}
 <p>가로 화면 추천</p>
 <div id="on" style="width:100%;display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
 <select id="ch" style="font:bold 15px sans-serif;background:#000;color:#fff;border:3px solid #ff2f45;padding:6px"><option value="0">벅</option><option value="1">시트</option><option value="2">레오</option><option value="3">리퍼</option></select>
-<button id="mk">방 만들기</button><input id="code" inputmode="numeric" maxlength="4" placeholder="방 코드" style="width:90px;font:bold 16px monospace;background:#000;color:#fff;border:3px solid #777;text-align:center;user-select:text;-webkit-user-select:text"><button id="jn">들어가기</button>
+<button id="quick">빠른 대전</button><button id="mk">방 만들기</button><input id="code" inputmode="numeric" maxlength="4" placeholder="방 코드" style="width:90px;font:bold 16px monospace;background:#000;color:#fff;border:3px solid #777;text-align:center;user-select:text;-webkit-user-select:text"><button id="jn">들어가기</button>
 <button id="again" style="display:none">다시 하기</button><p id="msg"></p></div>
 <button data-p="0">벅으로 싸우기</button>
 <button data-p="1">시트로 싸우기</button>
@@ -634,6 +634,7 @@ function connect(role,first){
  ws.onclose=()=>leave('연결이 끊겼어요');
  ws.onmessage=e=>{
   const m=JSON.parse(e.data);
+  if(m.t==='wait')say('상대를 찾는 중… (취소하려면 새로고침)');
   if(m.t==='code')say('방 코드 '+m.code+' · 친구를 기다리는 중');
   if(m.t==='start'){net='host';chs[1]=+m.ch|0;say('');startMatch()}
   if(m.t==='joined'){net='guest';say('')}
@@ -644,6 +645,7 @@ function connect(role,first){
   if(m.t==='s'&&net==='guest')apply(m);
  };
 }
+$('quick').onclick=()=>{chs[0]=+$('ch').value;connect('host',{t:'quick',ch:chs[0]})};
 $('mk').onclick=()=>{chs[0]=+$('ch').value;connect('host',{t:'host',ch:chs[0]})};
 $('jn').onclick=()=>connect('guest',{t:'join',code:$('code').value.trim(),ch:+$('ch').value});
 $('again').onclick=()=>{if(net==='host')startMatch();else emit({t:'again'})};
