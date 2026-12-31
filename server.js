@@ -57,7 +57,11 @@ wss.on('connection', ws => {
       if (!room) return;
       if (room.host === ws) {
         if (m.t === 's') room.started = true;
-        room.guests.forEach(g => send(g, text));
+        room.guests.forEach(g => {
+          // drop old game frames for a slow connection so the delay does not grow
+          if (m.t === 's' && !m.end && !m.menu && g.bufferedAmount > 65536) return;
+          send(g, text);
+        });
       } else {
         send(room.host, { ...m, slot: ws.slot });
       }

@@ -46,6 +46,10 @@ h1{margin:0;font-size:28px}p{margin:0;color:#999;font-size:13px}
 #heal{position:fixed;display:none;gap:4px;transform:translateX(-50%);white-space:nowrap}
 #heal button{font:700 12px system-ui,sans-serif;padding:6px 9px;color:#bbb;background:#16161acc;border:2px solid #555;border-radius:10px}
 #heal button.on{color:#fff;border-color:#5cff6a;background:#14301a}
+#picker{gap:8px!important}#menu #picker .face{width:72px;height:72px;max-width:17vw;max-height:17vw}
+#picker #faces{gap:6px}
+#info{width:min(560px,94vw);font:12px/1.45 system-ui,sans-serif;color:#ddd;border-top:2px solid var(--c,#ffd21f);padding-top:6px}
+#info b{color:var(--c,#ffd21f);margin-right:6px}
 </style>
 </head>
 <body>
@@ -74,7 +78,8 @@ h1{margin:0;font-size:28px}p{margin:0;color:#999;font-size:13px}
 <button class="face" data-c="3" aria-label="리퍼" style="--c:#5cff4a"><canvas width="112" height="112"></canvas></button>
 <button class="face" data-c="4" aria-label="딜런" style="--c:#ff8a1f"><canvas width="112" height="112"></canvas></button>
 </div>
-<button id="back">닫기</button></div>
+<div id="info"></div>
+<button id="back">선택 완료</button></div>
 <button id="quick" hidden></button><button id="train" hidden></button><input type="hidden" id="ch" value="0">
 </div>
 <script>
@@ -764,8 +769,24 @@ function hud(){
   if(b.textContent!==t)b.textContent=t;
  }
 }
+// guest only: keep things moving between the host's snapshots
+function smooth(dt){
+ if(!A||menu.style.display!=='none')return;
+ const mine=me(),k=Math.min(1,dt*18);
+ for(const f of [A,B,C,D]){
+  if(!f||f.tx===undefined)continue;
+  f.tx=Math.max(8,Math.min(W-8,f.tx+((f.mx||0)+(f.vx||0))*dt));
+  let lead=0;
+  // my own fighter reacts to the buttons right away
+  if(f===mine&&!f.stun&&!f.air){const dir=(K.right?1:0)-(K.left?1:0);if(dir){f.d=dir;lead=dir*10}}
+  f.x+=(f.tx+lead-f.x)*k;f.y+=(f.ty-f.y)*k;
+  f.anim+=Math.abs(f.mx||0)*dt*.14;
+ }
+ for(const s of shots){s.x+=(s.vx||0)*dt;s.y+=(s.vy||0)*dt}
+}
 function loop(t){
  const dt=Math.min(.033,(t-last)/1000||0);last=t;
+ if(net==='guest')smooth(dt);
  if(freeze>0)freeze-=dt;else if(run){
   if(!gone(A))tick(A,foe(A),K,dt);if(!gone(B))tick(B,foe(B),net==='host'?ctl(B,1):practice?{}:C?bot(B):ai(),dt);
   if(C){if(!dead(C))tick(C,foe(C),ctl(C,2),dt);if(!dead(D))tick(D,foe(D),ctl(D,3),dt)}
@@ -860,13 +881,17 @@ function startMatch(){
 function sync(dt){
  if(net==='guest'){const now=JSON.stringify(K);if(now!==sent){sent=now;emit({t:'in',k:K})}return}
  if(!A||(acc+=dt)<1/30)return;
+ // slow connection: skip a frame instead of piling up old ones
+ if(run&&ws&&ws.bufferedAmount>65536)return;
  acc=0;
  const ref=(key,v)=>v===A?'@A':v===B?'@B':C&&v===C?'@C':D&&v===D?'@D':v;
  emit(JSON.stringify({t:'s',a:{...A},b:{...B},c:C&&{...C},d:D&&{...D},shots,fx,wins,ko,over,shake,snd:sounds,end:!run&&Math.max(...wins)>=2,menu:menu.style.display!=='none'},ref));
  sounds=[];
 }
 function apply(m){
+ const old=[A,B,C,D];
  A=m.a;B=m.b;C=m.c;D=m.d;
+ [A,B,C,D].forEach((f,i)=>{if(!f)return;f.tx=f.x;f.ty=f.y;const p=old[i];if(p&&p.ch===f.ch&&Math.hypot(p.x-f.x,p.y-f.y)<60){f.x=p.x;f.y=p.y}});
  const link=o=>{for(const k in o){if(o[k]==='@A')o[k]=A;else if(o[k]==='@B')o[k]=B;else if(o[k]==='@C')o[k]=C;else if(o[k]==='@D')o[k]=D}return o};
  shots=m.shots.map(link);fx=m.fx.map(link);wins=m.wins;ko=m.ko;over=m.over;shake=m.shake;run=false;
  m.snd.forEach(playSound);
@@ -988,7 +1013,16 @@ function lobby(){
  paint($('hero'),sel,false);paint($('mini'),sel,true);
  document.querySelectorAll('[data-c] canvas').forEach((cv,i)=>paint(cv,i,true));
 }
+const INFO=[
+[['평타','쇼티 2발. 다 쏘면 재장전, 공중에선 한 발로 모아 쏨'],['1','넓고 짧은 산탄 + 뒤로 반동 (5초, 공중 가능)'],['2','좁고 긴 산탄 (7초)'],['3','넓고 긴 산탄, 큰 반동 (10초)'],['궁','대형 산탄. 꾹 눌렀다 떼면 저격탄']],
+[['평타','방망이 3타'],['1','내려찍기, 3초 기절 (9초)'],['2','돌진 휘두르기. 맞히면 한 번 더 눌러 추격 (8초)'],['3','0.5초 타자 자세, 투사체 반사 (6초)'],['궁','강타. 상대 체력 30% 이하면 처형'],['패시브','스택 1개당 받는 피해 5% 감소']],
+[['평타','리볼버 3연사, 재장전 없음'],['1','정조준 한 발. 공중에선 구르며 조준 사격 (2.5초)'],['2','0.5초 반격 자세. 맞으면 막고 되쏨 (7초)'],['3','현상수배: 8초간 맞힐 때마다 피해 +10 (14초)'],['궁','정오의 결투: 1대1, 이속·공속 증가 (한 판 2번)']],
+[['평타','할퀴기 3타, 1타에 감염'],['1','2초 방어하며 회복. 공중에선 주변 밀치기 (10초)'],['2','가까운 적 물기. 공중에선 내려찍기 (8초)'],['3','체력 30% 소모, 5초간 받는 피해를 회복 (18초)'],['궁','언데드: 15초간 안 죽고 피해 70% 감소, 느려짐'],['패시브','체력이 낮을수록 받는 피해 감소']],
+[['평타','상자 → 영수증 → 상자 회수 (돌아오는 상자는 1.5초 정지)'],['1','음식 받는 시간 10초 단축'],['2','음식으로 40 회복 (자힐/아군힐)'],['3','다음 회복 +20. 공중에선 소스 분사(느려짐)'],['궁','오토바이 돌진. 음식 3번 받으면 충전'],['패시브','30초마다 음식 받음']]];
+const COL=['#ffd21f','#ff2f45','#d9954a','#5cff4a','#ff8a1f'];
+function showInfo(ch){const el=$('info');if(!el)return;el.style.setProperty('--c',COL[ch]);el.innerHTML=INFO[ch].map(([k,v])=>'<div><b>'+k+'</b>'+v+'</div>').join('')}
 function pick(ch){
+ showInfo(ch);
  $('ch').value=ch;document.querySelectorAll('[data-c]').forEach(o=>o.classList.toggle('on',+o.dataset.c===+ch));
  const n=document.querySelector('#name b'),r=document.querySelector('#name small');if(n){n.textContent=NAMES[ch][0];r.textContent=NAMES[ch][1]}
  lobby();
@@ -998,8 +1032,8 @@ function setMode(m){
  $('friend').style.display=m==='friend'?'':'none';
  $('play').style.display=m==='friend'?'none':'';
 }
-document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{pick(+b.dataset.c);$('picker').hidden=true});
-$('who').onclick=()=>{$('picker').hidden=false;lobby()};
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>pick(+b.dataset.c));
+$('who').onclick=()=>{$('picker').hidden=false;showInfo(+$('ch').value);lobby()};
 $('back').onclick=()=>$('picker').hidden=true;
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 function startTeam(){
