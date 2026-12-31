@@ -61,8 +61,8 @@ h1{margin:0;font-size:28px}p{margin:0;color:#999;font-size:13px}
 <div id="stage"><canvas id="hero" width="480" height="480"></canvas><div id="name"><b>벅</b><small>컨트롤러</small></div></div>
 <div id="dock">
 <p id="msg"></p>
-<div class="row" id="friend" style="display:none"><button id="mk">방 만들기</button><input id="code" inputmode="numeric" maxlength="4" placeholder="방 코드"><button id="jn">들어가기</button></div>
-<div class="row"><button id="again" style="display:none">다시 하기</button><button id="cancel" style="display:none">취소</button></div>
+<div class="row" id="friend" style="display:none"><button id="mk">1대1 방</button><button id="mk2">2대2 방</button><input id="code" inputmode="numeric" maxlength="4" placeholder="방 코드"><button id="jn">들어가기</button></div>
+<div class="row"><button id="start2" style="display:none">시작</button><button id="again" style="display:none">다시 하기</button><button id="cancel" style="display:none">취소</button></div>
 <div class="row" id="modes"><button class="mode on" data-m="quick">빠른 대전</button><button class="mode" data-m="friend">친구 대전</button><button class="mode" data-m="team">2대2</button><button class="mode" data-m="train">훈련장</button></div>
 <button id="play">플레이</button>
 </div>
@@ -299,7 +299,7 @@ function bot(f){
  return i;
 }
 function spawnTeams(ch,keep){
- const pick=()=>Math.random()*5|0,c=keep?keep.map(f=>f.ch):[ch,pick(),pick(),pick()];
+ const pick=()=>Math.random()*5|0,c=keep?keep.map(f=>f.ch):Array.isArray(ch)?ch:[ch,pick(),pick(),pick()];
  A=fighter(c[0],230,1);B=fighter(c[1],410,-1);C=fighter(c[2],195,1);D=fighter(c[3],445,-1);
  if(keep)all().forEach((f,i)=>{for(const k of ['ult','duels','pass','food'])f[k]=keep[i][k]});
 }
@@ -696,7 +696,7 @@ ln('#8a3040',.8,hx+2,hy+3,hx+5,hy+2.5);
  if(f.stun>.15){R(f.x-7,f.y-46+Math.sin(last/80)*2,3,3,'#ff0');R(f.x+4,f.y-46-Math.sin(last/80)*2,3,3,'#ff0')}
 }
 function tag(f){
- const c=f===A?'#ffd23a':side(f)?'#ff4050':'#4aa8ff',x=Math.round(f.x)-13,y=Math.round(f.y)-64;
+ const c=f===me()?'#ffd23a':side(f)!==side(me())?'#ff4050':'#4aa8ff',x=Math.round(f.x)-13,y=Math.round(f.y)-64;
  R(x,y,26,4,'#333');R(x,y,26*Math.max(0,f.hp/f.max),4,c);R(f.x-9,G+4,18,2,c);
 }
 function ammo(f){
@@ -767,8 +767,8 @@ function hud(){
 function loop(t){
  const dt=Math.min(.033,(t-last)/1000||0);last=t;
  if(freeze>0)freeze-=dt;else if(run){
-  if(!gone(A))tick(A,foe(A),K,dt);if(!gone(B))tick(B,foe(B),net==='host'?remote():practice?{}:C?bot(B):ai(),dt);
-  if(C){if(!dead(C))tick(C,foe(C),bot(C),dt);if(!dead(D))tick(D,foe(D),bot(D),dt)}
+  if(!gone(A))tick(A,foe(A),K,dt);if(!gone(B))tick(B,foe(B),net==='host'?ctl(B,1):practice?{}:C?bot(B):ai(),dt);
+  if(C){if(!dead(C))tick(C,foe(C),ctl(C,2),dt);if(!dead(D))tick(D,foe(D),ctl(D,3),dt)}
   if(practice){
    A.ult=1;
    // the dummy stays down for 3 seconds once its health is gone, then stands up again
@@ -825,7 +825,7 @@ function loop(t){
   if(e.arc&&false){g.strokeStyle='#f33';g.lineWidth=3;g.beginPath();g.arc(e.x,e.y,e.r-6,e.arc>0?-1.2:2,e.arc>0?1.1:4.3);g.stroke()}
  }
  fx=fx.filter(e=>e.t>0);
- if(A){if(ally){if(ally.hp>=ally.max&&(ally.wait+=dt)>3){ally.hp=200;ally.wait=0}allyDraw()}all().forEach(f=>{if(!gone(f)){draw(f);if(C)tag(f)}});all().forEach(f=>{if(!gone(f))ammo(f)});for(const s of shots){if(s.big){R(s.x-s.vx*.02-1,s.y-s.vy*.02-1,3,3,'#ff9a30');R(s.x-s.vx*.01-1.5,s.y-s.vy*.01-1.5,4,4,'#ffd23a');R(s.x-2,s.y-2,5,5,'#fff')}else {if(s.parcel){parcel(s.x-6,s.y-5);R(s.x+1,s.y-9,5,8,'#fff');R(s.x+2,s.y-7,3,.7,'#555');R(s.x+2,s.y-5,3,.7,'#555')}else if(s.sauce){for(let q=0;q<4;q++)R(s.x-3-s.vx*.008*q,s.y-3-s.vy*.008*q,6-q,6-q,q?'#c8401a':'#ff8a1f')}else if(s.rcpt){R(s.x-3,s.y-5,6,10,'#fff');for(let q=-3;q<=3;q+=2)R(s.x-2,s.y+q,4,.7,'#555')}else R(s.x-1,s.y-1,3,2,'#fe8')}}g.restore();hud();bar(A,8,net==='guest'?'상대':'나');bar(B,212,practice?'더미':net==='guest'?'나':'상대')}else g.restore();
+ if(A){if(ally){if(ally.hp>=ally.max&&(ally.wait+=dt)>3){ally.hp=200;ally.wait=0}allyDraw()}all().forEach(f=>{if(!gone(f)){draw(f);if(C)tag(f)}});all().forEach(f=>{if(!gone(f))ammo(f)});for(const s of shots){if(s.big){R(s.x-s.vx*.02-1,s.y-s.vy*.02-1,3,3,'#ff9a30');R(s.x-s.vx*.01-1.5,s.y-s.vy*.01-1.5,4,4,'#ffd23a');R(s.x-2,s.y-2,5,5,'#fff')}else {if(s.parcel){parcel(s.x-6,s.y-5);R(s.x+1,s.y-9,5,8,'#fff');R(s.x+2,s.y-7,3,.7,'#555');R(s.x+2,s.y-5,3,.7,'#555')}else if(s.sauce){for(let q=0;q<4;q++)R(s.x-3-s.vx*.008*q,s.y-3-s.vy*.008*q,6-q,6-q,q?'#c8401a':'#ff8a1f')}else if(s.rcpt){R(s.x-3,s.y-5,6,10,'#fff');for(let q=-3;q<=3;q+=2)R(s.x-2,s.y+q,4,.7,'#555')}else R(s.x-1,s.y-1,3,2,'#fe8')}}g.restore();hud();bar(A,8,me()===A?'나':side(me())===0?'아군':C?'적':'상대');bar(B,212,practice?'더미':me()===B?'나':side(me())===1?'아군':C?'적':'상대')}else g.restore();
  g.restore();
  if(net)sync(dt);
  requestAnimationFrame(loop);
@@ -839,14 +839,19 @@ function fit(){
 addEventListener('resize',fit);fit();
 
 // ---- online: the room creator runs the game, the other player sends inputs and draws what it receives
-let net=null,ws=null,queue=[],held={},sounds=[],acc=0,sent='',chs=[0,0];
+let net=null,ws=null,slot=1,teamRoom=false,humans={},queues={},helds={},queue=[],held={},sounds=[],acc=0,sent='',chs=[0,0];
 const $=id=>document.getElementById(id),say=t=>$('msg').textContent=t;
-const me=()=>net==='guest'?B:A;
+const me=()=>net==='guest'?[A,B,C,D][slot]:A;
 const emit=m=>{if(ws&&ws.readyState===1)ws.send(typeof m==='string'?m:JSON.stringify(m))};
 const playSound=sfx;
 sfx=k=>{if(net==='host')sounds.push(k);playSound(k)};
 // one queued input per frame, so a quick tap is never lost
-function remote(){if(queue.length)held=queue.shift();return held}
+function ctl(f,n){if(net!=='host'||!humans[n])return bot(f);if(queues[n]&&queues[n].length)helds[n]=queues[n].shift();return helds[n]||{}}
+function startTeamOnline(){
+ practice=false;over=false;ally=null;spawnTeams([0,1,2,3].map(n=>humans[n]||n===0?chs[n]:Math.random()*5|0));
+ shots=[];fx=[];wins=[0,0];match++;ko=0;queues={};helds={};for(const k in K)K[k]=false;cam=70;freeze=.8;run=true;
+ menu.style.display='none';$('again').style.display=$('cancel').style.display=$('start2').style.display='none';
+}
 function startMatch(){
  C=D=null;ally=null;practice=false;over=false;A=fighter(chs[0],230,1);B=fighter(chs[1],410,-1);
  shots=[];fx=[];wins=[0,0];match++;ko=0;queue=[];held={};for(const k in K)K[k]=false;
@@ -856,44 +861,51 @@ function sync(dt){
  if(net==='guest'){const now=JSON.stringify(K);if(now!==sent){sent=now;emit({t:'in',k:K})}return}
  if(!A||(acc+=dt)<1/30)return;
  acc=0;
- const ref=(key,v)=>v===A?'@A':v===B?'@B':v;
- emit(JSON.stringify({t:'s',a:{...A},b:{...B},shots,fx,wins,ko,over,shake,snd:sounds,end:!run&&Math.max(...wins)>=2,menu:menu.style.display!=='none'},ref));
+ const ref=(key,v)=>v===A?'@A':v===B?'@B':C&&v===C?'@C':D&&v===D?'@D':v;
+ emit(JSON.stringify({t:'s',a:{...A},b:{...B},c:C&&{...C},d:D&&{...D},shots,fx,wins,ko,over,shake,snd:sounds,end:!run&&Math.max(...wins)>=2,menu:menu.style.display!=='none'},ref));
  sounds=[];
 }
 function apply(m){
- A=m.a;B=m.b;
- const link=o=>{for(const k in o){if(o[k]==='@A')o[k]=A;else if(o[k]==='@B')o[k]=B}return o};
+ A=m.a;B=m.b;C=m.c;D=m.d;
+ const link=o=>{for(const k in o){if(o[k]==='@A')o[k]=A;else if(o[k]==='@B')o[k]=B;else if(o[k]==='@C')o[k]=C;else if(o[k]==='@D')o[k]=D}return o};
  shots=m.shots.map(link);fx=m.fx.map(link);wins=m.wins;ko=m.ko;over=m.over;shake=m.shake;run=false;
  m.snd.forEach(playSound);
- if(m.menu){$('t').textContent=B.hp>A.hp?'승리!':'패배';menu.style.display='flex';$('again').style.display=''}
+ if(m.menu){$('t').textContent=(C?down(1-side(me())):B.hp>A.hp)?'승리!':'패배';menu.style.display='flex';$('again').style.display=''}
  else menu.style.display='none';
 }
 function leave(text){
  if(ws){ws.onclose=null;ws.close()}ws=null;net=null;run=false;match++;
- menu.style.display='flex';$('again').style.display='none';$('cancel').style.display='none';$('t').textContent='Rift';say(text||'');
+ menu.style.display='flex';$('again').style.display='none';$('cancel').style.display=$('start2').style.display='none';$('t').textContent='Rift';say(text||'');
 }
 function connect(role,first){
- audio();leave('서버에 연결 중…');
+ audio();leave('서버에 연결 중…');teamRoom=false;humans={};C=D=null;
  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
  ws.onopen=()=>emit(first);
  ws.onclose=()=>leave('연결이 끊겼어요');
  ws.onmessage=e=>{
   const m=JSON.parse(e.data);
   if(m.t==='wait'){say('상대를 찾는 중…');$('cancel').style.display=''}
-  if(m.t==='code'){say('방 코드 '+m.code+' · 친구를 기다리는 중');$('cancel').style.display=''}
-  if(m.t==='start'){net='host';chs[1]=+m.ch|0;say('');startMatch()}
-  if(m.t==='joined'){net='guest';say('')}
+  if(m.t==='code'){roomCode=m.code;$('cancel').style.display='';
+   if(teamRoom){net='host';humans={0:true};$('start2').style.display='';say('방 코드 '+m.code+' · 1/4명 (빈자리는 봇)')}
+   else say('방 코드 '+m.code+' · 친구를 기다리는 중')}
+  if(m.t==='p'&&net!=='guest'){humans[m.slot]=true;chs[m.slot]=+m.ch|0;say('방 코드 '+roomCode+' · '+Object.keys(humans).length+'/4명 (빈자리는 봇)')}
+  if(m.t==='left'){delete humans[m.slot]}
+  if(m.t==='start'){humans={0:true,1:true};teamRoom=false;C=D=null;net='host';chs[1]=+m.ch|0;say('');startMatch()}
+  if(m.t==='joined'){net='guest';slot=m.slot||1;say(m.team?'들어왔어요! 방장이 시작하길 기다리는 중':'');$('cancel').style.display=''}
   if(m.t==='error')leave(m.msg);
   if(m.t==='bye')leave('상대가 나갔어요');
-  if(m.t==='in'&&net==='host'&&queue.length<20)queue.push(m.k);
-  if(m.t==='again'&&net==='host'&&!run)startMatch();
+  if(m.t==='in'&&net==='host'){const n=m.slot||1,q=queues[n]||(queues[n]=[]);if(q.length<20)q.push(m.k)}
+  if(m.t==='again'&&net==='host'&&!run)teamRoom?startTeamOnline():startMatch();
   if(m.t==='s'&&net==='guest')apply(m);
  };
 }
 $('quick').onclick=()=>{chs[0]=+$('ch').value;connect('host',{t:'quick',ch:chs[0]})};
-$('mk').onclick=()=>{chs[0]=+$('ch').value;connect('host',{t:'host',ch:chs[0]})};
+let roomCode='';
+$('mk2').onclick=()=>{chs[0]=+$('ch').value;connect('host',{t:'host',team:true,ch:chs[0]});teamRoom=true};
+$('start2').onclick=()=>{if(ws&&teamRoom)startTeamOnline()};
+$('mk').onclick=()=>{teamRoom=false;chs[0]=+$('ch').value;connect('host',{t:'host',ch:chs[0]})};
 $('jn').onclick=()=>connect('guest',{t:'join',code:$('code').value.trim(),ch:+$('ch').value});
-$('again').onclick=()=>{if(net==='host')startMatch();else emit({t:'again'})};
+$('again').onclick=()=>{if(net==='host')teamRoom?startTeamOnline():startMatch();else emit({t:'again'})};
 $('quit').addEventListener('click',()=>{if(ws)leave()});
 // lobby: faces on the left, the chosen fighter in the middle, mode and play at the bottom right
 const NAMES=[['벅','컨트롤러'],['시트','탱커 · CC'],['레오','총잡이'],['리퍼','탱커'],['딜런','서포터']];
