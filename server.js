@@ -14,6 +14,30 @@ let waiting = null, quickId = 0; // the player waiting for a random opponent
 const wss = new WebSocketServer({ server, maxPayload: 256 * 1024 });
 const send = (ws, msg) => { if (ws && ws.readyState === 1) ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
 
+// Before pairing, make sure the waiting player's page still answers.
+function queueUp(ws) {
+  if (ws.readyState !== 1 || ws.code) return;
+  const host = waiting;
+  if (!host || host === ws || host.readyState !== 1) {
+    waiting = ws;
+    return send(ws, { t: 'wait' });
+  }
+  waiting = null;
+  const timer = setTimeout(() => { host.onPong = null; host.terminate(); queueUp(ws); }, 2500);
+  host.onPong = () => {
+    clearTimeout(timer);
+    host.onPong = null;
+    if (ws.readyState !== 1 || ws.code) return queueUp(host);
+    const code = 'q' + ++quickId;
+    rooms.set(code, { host, guests: [ws], team: false });
+    host.code = ws.code = code;
+    ws.slot = 1;
+    send(host, { t: 'start', ch: ws.ch });
+    send(ws, { t: 'joined', slot: 1 });
+  };
+  send(host, { t: 'ping' });
+}
+
 wss.on('connection', ws => {
   ws.alive = true;
   ws.on('pong', () => (ws.alive = true));
@@ -21,20 +45,11 @@ wss.on('connection', ws => {
     const text = data.toString();
     let m;
     try { m = JSON.parse(text); } catch { return; }
-    if (m.t === 'quick' && !ws.code) {
-      if (waiting && waiting !== ws && waiting.readyState === 1) {
-        const host = waiting;
-        waiting = null;
-        const code = 'q' + ++quickId;
-        rooms.set(code, { host, guests: [ws], team: false });
-        host.code = ws.code = code;
-        ws.slot = 1;
-        send(host, { t: 'start', ch: m.ch });
-        send(ws, { t: 'joined', slot: 1 });
-      } else {
-        waiting = ws;
-        send(ws, { t: 'wait' });
-      }
+    if (m.t === 'pong') {
+      if (ws.onPong) ws.onPong();
+    } else if (m.t === 'quick' && !ws.code) {
+      ws.ch = m.ch;
+      queueUp(ws);
     } else if (m.t === 'host' && !ws.code) {
       let code;
       do code = String(1000 + Math.floor(Math.random() * 9000)); while (rooms.has(code));
