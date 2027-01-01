@@ -152,7 +152,7 @@ function shoot(f,n,dmg,spread,range,down){
   const a=(i/(n-1)-.5)*spread;
   shots.push({max:range/260,x:f.x+f.d*14,y:f.y-14,lift:down,vx:down?f.d*Math.cos(th+a*.6)*320:f.d*260,vy:down?Math.sin(th+a*.6)*320:a*260,life:down?.45:range/260,dmg,own:f});
  }
- fx.push({x:f.x+f.d*16,y:f.y-14,r:down||n>5?75:45,t:.18,c:'255,220,90'});
+ fx.push({x:f.x+f.d*28,y:f.y-18,r:down||n>5?75:45,t:.18,c:'255,220,90'});
  f.lit=1;f.swingT=.2;
 }
 function burst(x,y,n,cols,up,life){
@@ -696,9 +696,9 @@ function markerGear(f,{sx,sy,hx,hy,down,win}){
  const aiming=!down&&(f.wind>0||f.charge>0),kick=f.at>0?f.at/f.ad:0;
  const q=kick?1-kick:0,rise=q>.35?Math.sin((q-.35)/.65*Math.PI):0;
   const m=POSE[f===A?0:f===B?1:f===C?2:3];
- const ta=down?1.2:win?-1.4:-.22*rise+(aiming||kick?0:.22),tx=(aiming||kick?3:6)-3*rise,ty=aiming||kick?1:4;
+ const ta=down?1.2:win?-1.4:-.55*rise+(aiming||kick?0:.22),tx=(aiming||kick?3:6)-8*rise,ty=aiming||kick?1:4;
  if(m.a===undefined){m.a=ta;m.gx=tx;m.gy=ty}
- m.a+=(ta-m.a)*.22;m.gx+=(tx-m.gx)*.22;m.gy+=(ty-m.gy)*.22;
+ m.a+=(ta-m.a)*.4;m.gx+=(tx-m.gx)*.4;m.gy+=(ty-m.gy)*.22;
  const a=m.a,gx=sx+m.gx,gy=sy+m.gy,co=Math.cos(a),si=Math.sin(a),v=(d,o)=>[gx+co*d-si*o,gy+si*d+co*o];
  rifle(g,v);
  if(aiming){g.strokeStyle='rgba(255,60,80,.75)';g.lineWidth=.8;g.setLineDash([5,3]);g.beginPath();g.moveTo(...v(43,0));g.lineTo(...v(f.charge>=.5?330:220,0));g.stroke();g.setLineDash([])}
@@ -727,7 +727,7 @@ function motion(f){
  lean*=amp;push*=amp;sx=1+(sx-1)*amp;sy=1+(sy-1)*amp;
  if(f.marker&&!(f.flash>0)){ // stay level while aiming and firing, tip back only after the shot
   const q=f.at>0&&f.an!=='dash'?1-f.at/f.ad:0,back=q>.35?Math.sin((q-.35)/.65*Math.PI):0;
-  lean=-.06*back;push=-2*back;sx=1;sy=1;
+  lean=-.17*back;push=-6*back;sx=1;sy=1;
  }
  g.translate(push,0);g.rotate(lean);g.scale(sx,sy);
  if((f.sheet||f.reap)&&hit>.25){ // swoosh, melee only
@@ -983,7 +983,7 @@ function loop(t){
   if(e.arc&&false){g.strokeStyle='#f33';g.lineWidth=3;g.beginPath();g.arc(e.x,e.y,e.r-6,e.arc>0?-1.2:2,e.arc>0?1.1:4.3);g.stroke()}
  }
  fx=fx.filter(e=>e.t>0);
- if(A){if(ally){if(ally.hp>=ally.max&&(ally.wait+=dt)>3){ally.hp=200;ally.wait=0}allyDraw()}all().forEach(f=>{if(!gone(f)){draw(f);if(C)tag(f)}});all().forEach(f=>{if(!gone(f))ammo(f)});for(const s of shots){if(s.big){R(s.x-s.vx*.02-1,s.y-s.vy*.02-1,3,3,'#ff9a30');R(s.x-s.vx*.01-1.5,s.y-s.vy*.01-1.5,4,4,'#ffd23a');R(s.x-2,s.y-2,5,5,'#fff')}else {if(s.parcel){parcel(s.x-6,s.y-5);R(s.x+1,s.y-9,5,8,'#fff');R(s.x+2,s.y-7,3,.7,'#555');R(s.x+2,s.y-5,3,.7,'#555')}else if(s.sauce){for(let q=0;q<4;q++)R(s.x-3-s.vx*.008*q,s.y-3-s.vy*.008*q,6-q,6-q,q?'#c8401a':'#ff8a1f')}else if(s.rcpt){R(s.x-3,s.y-5,6,10,'#fff');for(let q=-3;q<=3;q+=2)R(s.x-2,s.y+q,4,.7,'#555')}else R(s.x-1,s.y-1,3,2,'#fe8')}}g.restore();hud();bar(A,8,me()===A?'나':side(me())===0?'아군':C?'적':'상대');bar(B,212,practice?'더미':me()===B?'나':side(me())===1?'아군':C?'적':'상대')}else g.restore();
+ if(A){if(ally){if(ally.hp>=ally.max&&(ally.wait+=dt)>3){ally.hp=200;ally.wait=0}allyDraw()}all().forEach(f=>{if(!gone(f)){draw(f);if(C)tag(f)}});all().forEach(f=>{if(!gone(f))ammo(f)});for(const s of shots){const o=s.own,tip=o&&o.marker?44:o&&o.ch===0?26:0;if(tip&&(s.x-o.x)*Math.sign(s.vx)<tip&&Math.abs(s.x-o.x)<tip)continue;if(s.big){R(s.x-s.vx*.02-1,s.y-s.vy*.02-1,3,3,'#ff9a30');R(s.x-s.vx*.01-1.5,s.y-s.vy*.01-1.5,4,4,'#ffd23a');R(s.x-2,s.y-2,5,5,'#fff')}else {if(s.parcel){parcel(s.x-6,s.y-5);R(s.x+1,s.y-9,5,8,'#fff');R(s.x+2,s.y-7,3,.7,'#555');R(s.x+2,s.y-5,3,.7,'#555')}else if(s.sauce){for(let q=0;q<4;q++)R(s.x-3-s.vx*.008*q,s.y-3-s.vy*.008*q,6-q,6-q,q?'#c8401a':'#ff8a1f')}else if(s.rcpt){R(s.x-3,s.y-5,6,10,'#fff');for(let q=-3;q<=3;q+=2)R(s.x-2,s.y+q,4,.7,'#555')}else R(s.x-1,s.y-1,3,2,'#fe8')}}g.restore();hud();bar(A,8,me()===A?'나':side(me())===0?'아군':C?'적':'상대');bar(B,212,practice?'더미':me()===B?'나':side(me())===1?'아군':C?'적':'상대')}else g.restore();
  g.restore();
  if(net)sync(dt);
  requestAnimationFrame(loop);
