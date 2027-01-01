@@ -50,6 +50,17 @@ h1{margin:0;font-size:28px}p{margin:0;color:#999;font-size:13px}
 #picker #faces{gap:6px}
 #info{width:min(560px,94vw);font:12px/1.45 system-ui,sans-serif;color:#ddd;border-top:2px solid var(--c,#ffd21f);padding-top:6px}
 #info b{color:var(--c,#ffd21f);margin-right:6px}
+#menu #picker #faces{display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;gap:14px;width:100%;max-width:100%;box-sizing:border-box;flex:none;overflow-x:auto;overflow-y:hidden;padding:2px 16px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+#faces,#faces *{touch-action:pan-x}
+#faces section{flex:none;display:flex;flex-direction:column;gap:5px;scroll-snap-align:start}
+#faces section:first-child{margin-left:auto}#faces section:last-child{margin-right:auto}
+#faces h3{margin:0;padding:3px 10px;font:800 13px system-ui,sans-serif;color:#111;background:var(--r);text-align:left;border-radius:4px}
+#faces section>div{display:flex;gap:6px}
+#menu #picker .face{display:flex;flex-direction:column;align-items:stretch;width:124px;height:auto;max-width:none;max-height:none;padding:0;overflow:hidden;border:3px solid #3a3a46;border-radius:10px;background:linear-gradient(#23232c,color-mix(in srgb,var(--c) 38%,#17171d))}
+#menu #picker .face.on{border-color:var(--c);box-shadow:0 0 12px var(--c)}
+#picker .face canvas{width:100%;height:112px;object-fit:contain}
+.face small{font:800 14px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:4px 0}
+@media (max-height:380px){#picker .face canvas{height:84px}}
 </style>
 </head>
 <body>
@@ -72,11 +83,10 @@ h1{margin:0;font-size:28px}p{margin:0;color:#999;font-size:13px}
 </div>
 <div id="picker" hidden><h2>캐릭터 선택</h2>
 <div id="faces">
-<button class="face on" data-c="0" aria-label="벅" style="--c:#ffd21f"><canvas width="112" height="112"></canvas></button>
-<button class="face" data-c="1" aria-label="시트" style="--c:#ff2f45"><canvas width="112" height="112"></canvas></button>
-<button class="face" data-c="2" aria-label="레오" style="--c:#d9954a"><canvas width="112" height="112"></canvas></button>
-<button class="face" data-c="3" aria-label="리퍼" style="--c:#5cff4a"><canvas width="112" height="112"></canvas></button>
-<button class="face" data-c="4" aria-label="딜런" style="--c:#ff8a1f"><canvas width="112" height="112"></canvas></button>
+<section style="--r:#6fa8ff"><h3>탱커</h3><div><button class="face" data-c="1" style="--c:#ff2f45"><canvas width="224" height="224"></canvas><small>시트</small></button><button class="face" data-c="3" style="--c:#5cff4a"><canvas width="224" height="224"></canvas><small>리퍼</small></button></div></section>
+<section style="--r:#5fe08a"><h3>서포터</h3><div><button class="face" data-c="4" style="--c:#ff8a1f"><canvas width="224" height="224"></canvas><small>딜런</small></button></div></section>
+<section style="--r:#ff6b6b"><h3>딜러</h3><div><button class="face" data-c="2" style="--c:#d9954a"><canvas width="224" height="224"></canvas><small>레오</small></button><button class="face" data-c="5" style="--c:#4dff88"><canvas width="224" height="224"></canvas><small>마커</small></button></div></section>
+<section style="--r:#c99bff"><h3>컨트롤러</h3><div><button class="face on" data-c="0" style="--c:#ffd21f"><canvas width="224" height="224"></canvas><small>벅</small></button></div></section>
 </div>
 <div id="info"></div>
 <button id="back">선택 완료</button></div>
@@ -100,7 +110,7 @@ function nextRound(){
 document.getElementById('quit').onclick=()=>{match++;run=false;document.getElementById('t').textContent='Rift';menu.style.display='flex'};
 for(const [id,v] of [['self',false],['mate',true]]){const b=document.getElementById(id);if(b)b.onpointerdown=e=>{e.preventDefault();K.ally=v}}
 const snd=document.getElementById('snd');snd.onclick=()=>{audio();mute=!mute;snd.textContent=mute?'🔇':'🔊'};
-const fighter=(ch,x,d)=>{const sheet=ch===1,leo=ch===2,reap=ch===3;return{ch,dummy:ch===9,dyl:ch===4,box:null,bike:null,pass:30,food:0,season:false,hurried:false,rcpt:false,leo,reap,inf:0,sticky:0,jet:null,dive:false,dived:false,diveW:0,slam:0,shield:0,eternal:0,undead:0,counter:0,mark:0,duel:false,duels:2,shot:0,left:0,sheet,x,y:G,vx:0,vy:0,d,hp:sheet?600:leo?700:reap||ch===9?1000:ch===4?400:200,max:sheet?600:leo?700:reap||ch===9?1000:ch===4?400:200,ammo:2,cd:0,c1:0,c2:0,c3:0,c4:0,ult:0,hold:0,chase:0,prev:{},lit:1.5,stun:0,swing:0,guard:0,combo:0,ct:0,air:false,aim:false,th:.75,an:'',at:0,ad:1,mx:0,anim:0,swingT:0,flash:0,kind:0,stack:0,st:0,step:0,wind:0}};
+const fighter=(ch,x,d)=>{const sheet=ch===1,leo=ch===2,reap=ch===3;return{ch,marker:ch===5,suit:0,jack:0,charge:0,dummy:ch===9,dyl:ch===4,box:null,bike:null,pass:30,food:0,season:false,hurried:false,rcpt:false,leo,reap,inf:0,sticky:0,jet:null,dive:false,dived:false,diveW:0,slam:0,shield:0,eternal:0,undead:0,counter:0,mark:0,duel:false,duels:2,shot:0,left:0,sheet,x,y:G,vx:0,vy:0,d,hp:sheet?600:leo?700:reap||ch===9?1000:ch===4?400:ch===5?450:200,max:sheet?600:leo?700:reap||ch===9?1000:ch===4?400:ch===5?450:200,ammo:2,cd:0,c1:0,c2:0,c3:0,c4:0,ult:0,hold:0,chase:0,prev:{},lit:1.5,stun:0,swing:0,guard:0,combo:0,ct:0,air:false,aim:false,th:.75,an:'',at:0,ad:1,mx:0,anim:0,swingT:0,flash:0,kind:0,stack:0,st:0,step:0,wind:0}};
 function hurt(t,n,stun,push,dir){
  const by=foe(t);
  if(t.reap&&n>0){
@@ -296,19 +306,25 @@ function foe(f){
 const down=n=>all().filter(t=>side(t)===n).every(dead);
 function bot(f){
  const o=foe(f),dx=o.x-f.x,dir=dx>0?1:-1,d=Math.abs(dx),i={};
- const want=f.sheet||f.reap?24:f.leo?90:f.dyl?75:65;
+ const want=f.sheet||f.reap?24:f.marker?170:f.leo?90:f.dyl?75:65;
  if(d>want)i[dir>0?'right':'left']=true;
  else{f.d=dir;i.atk=Math.random()<.07}
- if(d<130){i.s1=Math.random()<.008;i.s2=Math.random()<.008;i.s3=Math.random()<.006;i.ult=Math.random()<.02}
+ if(d<(f.marker?320:130)){i.s1=Math.random()<.008;i.s2=Math.random()<.008;i.s3=Math.random()<.006;i.ult=Math.random()<.02}
  if(Math.random()<.005)i.jump=true;
  return i;
 }
 function spawnTeams(ch,keep){
- const pick=()=>Math.random()*5|0,c=keep?keep.map(f=>f.ch):Array.isArray(ch)?ch:[ch,pick(),pick(),pick()];
+ const pick=()=>Math.random()*6|0,c=keep?keep.map(f=>f.ch):Array.isArray(ch)?ch:[ch,pick(),pick(),pick()];
  A=fighter(c[0],230,1);B=fighter(c[1],410,-1);C=fighter(c[2],195,1);D=fighter(c[3],445,-1);
  if(keep)all().forEach((f,i)=>{for(const k of ['ult','duels','pass','food'])f[k]=keep[i][k]});
 }
 function attack(f,o){
+ if(f.marker){
+  if(f.cd>0||f.wind>0||!f.ammo)return;
+  const first=f.ammo===2;mShot(f,first?'a':'b',first?15:35,.6);f.cd=.4;
+  if(!--f.ammo){f.cd=1.8;f.reload=true;sfx('reload')}
+  return;
+ }
  if(f.dyl){dylAttack(f,o);return}
  if(f.reap){
   if(f.cd>0||f.wind>0||f.dive)return;
@@ -349,7 +365,31 @@ function blast(f,n,dmg,spread,range,cd,key,back){
  if(down){f.vy=-260;f.vx=-f.d*60}else f.vx=-f.d*back;
  if(key)f[key]=cd;
 }
+function mShot(f,mk,dmg,life){
+ shots.push({mk,big:mk==='d',x:f.x+f.d*22,y:f.y-18,vx:f.d*560,vy:0,life,dmg,own:f});
+ sfx(mk==='a'||mk==='b'?'shot':'big');play(f,'atk',.16);
+}
+const SUIT=[null,['♥','#ff4d6d',10],['♦','#ff9f1a',20],['♣','#4dff88',30]],POP=[0,10,30,60];
+const roll=f=>{const r=Math.random();return f.jack>0||r>.9?3:r>.6?2:1};
+// kill check for the jackpot charge
+function mHurt(f,o,n){const was=!dead(o);hurt(o,n,0,1,Math.sign(o.x-f.x)||f.d);if(was&&dead(o))f.ult=1}
+function mPop(o){burst(o.x,o.y-40,14,[SUIT[o.suit][1],'#fff'],150,.4);o.suit=0;sfx('boom')}
+function mHit(s,o){
+ const f=s.own;let n=s.dmg;
+ if(s.mk==='b'&&o.suit){n+=SUIT[o.suit][2];mPop(o)}
+ else if(s.mk==='d'&&o.suit){n+=POP[o.suit];mPop(o);shake=.3;mHurt(f,o,n);return}
+ else if(s.mk==='r')o.suit=0;
+ const fresh=s.mk==='a'||s.mk==='r'||s.mk==='d';
+ mHurt(f,o,n);
+ if(fresh&&!dead(o))o.suit=roll(f);
+}
 function skill(f,o,k){
+ if(f.marker){
+  if(f.wind>0)return;
+  if(k===1&&!f.c1){mShot(f,'r',45,.65);f.c1=6}
+  if(k===2&&!f.c2&&o.suit){mPop(o);mHurt(f,o,20);f.c2=8}
+  return;
+ }
  if(f.dyl){if(f.wind<=0)dylSkill(f,o,k);return}
  if(f.reap){if(f.wind<=0&&!f.shield)reapSkill(f,o,k);return}
  if(f.leo){if(f.wind<=0)leoSkill(f,o,k);return}
@@ -371,6 +411,7 @@ function skill(f,o,k){
  if(k===3&&!f.c3){f.guard=.5;f.c3=6}
 }
 function ultimate(f,o){
+ if(f.marker){f.jack=20;f.ult=0;freeze=.4;shake=.25;sfx('ready');sfx('big');burst(f.x,f.y-24,28,['#4dff88','#fff','#ffd23a'],220,.7);return}
  if(f.dyl){f.ult=0;f.wind=.55;sfx('ready');sfx('dash');f.act=()=>{f.bike={x:f.x-f.d*230,d:f.d,t:0,hit:false};shake=.3;sfx('big')};return}
  if(f.reap){f.undead=15;f.ult=0;freeze=.45;shake=.35;sfx('boom');burst(f.x,f.y-20,30,['#7dff6a','#fff'],240,.7);return}
  if(f.leo){if(f.duels>0&&!f.duel){f.duels--;f.duel=true;f.ult=0;freeze=.5;shake=.3;sfx('boom')}return}
@@ -406,10 +447,10 @@ function tick(f,o,i,dt){
   // the duel keeps both fighters close
   if(f.duel){const gap=o.x-f.x;if(Math.abs(gap)>150){const e=(Math.abs(gap)-150)/2*Math.sign(gap);f.x+=e;o.x-=e}}
  }
- for(const k of ['cd','c1','c2','c3','c4','mark','inf','sticky','shield','eternal','undead','chase','stun','ct','guard','st','swingT','flash','at'])f[k]=Math.max(0,f[k]-dt);
+ for(const k of ['cd','c1','c2','c3','c4','mark','inf','sticky','shield','eternal','undead','chase','stun','ct','guard','st','swingT','flash','at','jack'])f[k]=Math.max(0,f[k]-dt);
  if(f.reload&&!f.cd){f.ammo=2;f.reload=false;sfx('ready')}
  if(!f.st)f.stack=0;
- f.lit=Math.max(0,f.lit-dt*1.1);if(f.stun)f.hold=0;
+ f.lit=Math.max(0,f.lit-dt*1.1);if(f.stun)f.hold=f.charge=0;
  let mv=0;
  if(!f.stun&&!f.air){
   if(f.wind>0){f.wind-=dt;if(f.wind<=0)f.act()}
@@ -421,16 +462,20 @@ function tick(f,o,i,dt){
   if(hit('dash')&&!f.c4&&f.wind<=0){f.vx=f.d*300;f.c4=8;sfx('dash');for(let j=0;j<3;j++)fx.push({x:f.x-f.d*j*7,y:G-2,r:14,t:.2-j*.03,c:'170,170,180'});play(f,'dash',.32);fx.push({x:f.x,y:f.y-14,r:20,t:.2,c:'255,255,255'})}
   if(hit('s1'))skill(f,o,1);
   if(hit('s2'))skill(f,o,2);
-  if(hit('s3'))skill(f,o,3);
-  if(!f.sheet&&!f.leo&&!f.reap&&!f.dyl&&f.y<G-4)f.hold=0;
+  if(f.marker){
+   // hold 3 for half a second to reach further, release to fire
+   if(i.s3&&!f.c3)f.charge+=dt;
+   else if(f.charge>0){const far=f.charge>=.5;mShot(f,'d',35,far?1:.65);f.charge=0;f.c3=10;shake=.2}
+  }else if(hit('s3'))skill(f,o,3);
+  if(!f.sheet&&!f.leo&&!f.reap&&!f.dyl&&!f.marker&&f.y<G-4)f.hold=0;
   else if(f.ult>=1&&f.wind<=0){
-   if(f.sheet||f.leo||f.reap||f.dyl){if(hit('ult'))ultimate(f,o)}
+   if(f.sheet||f.leo||f.reap||f.dyl||f.marker){if(hit('ult'))ultimate(f,o)}
    else if(i.ult)f.hold+=dt;
    else if(f.hold>0){ultimate(f,o);f.hold=0}
   }
  }
  f.prev={...i};
- f.mx+=(mv*(f.sticky>0?.75:1)*(f.dyl?138:f.reap?(f.undead>0?35:62):f.sheet?90:f.leo?(f.duel?165:105):115)-f.mx)*Math.min(1,dt*18);f.anim+=Math.abs(f.mx)*dt*.14;
+ f.mx+=(mv*(f.sticky>0?.75:1)*(f.dyl?138:f.reap?(f.undead>0?35:62):f.sheet?90:f.leo?(f.duel?165:105):f.marker?100:115)-f.mx)*Math.min(1,dt*18);f.anim+=Math.abs(f.mx)*dt*.14;
  f.x+=(f.mx+f.vx)*dt;f.vx*=Math.pow(.02,dt);
  f.vy+=(f.vy<0?850:1200)*dt;f.y=Math.min(G,f.y+f.vy*dt);if(f.y>=G){f.vy=0;f.air=false}
  if(f.dive){
@@ -441,7 +486,7 @@ function tick(f,o,i,dt){
  f.x=Math.max(8,Math.min(W-8,f.x));
 }
 function ai(){
- const dx=A.x-B.x,d=Math.abs(dx),dir=dx>0?1:-1,want=B.sheet||B.reap?24:B.leo?90:65,i={};
+ const dx=A.x-B.x,d=Math.abs(dx),dir=dx>0?1:-1,want=B.sheet||B.reap?24:B.marker?170:B.leo?90:65,i={};
  if(d>want)i[dir>0?'right':'left']=true;
  else{B.d=dir;i.atk=Math.random()<.06;i.s1=Math.random()<.01;i.s2=Math.random()<.01;i.ult=Math.random()<.04;i.dash=Math.random()<.004}
  if(!B.sheet&&d<30&&B.ammo===0){delete i.left;delete i.right;i[dir>0?'left':'right']=true}
@@ -602,6 +647,49 @@ function dummyDraw(f){
  if(down){g.fillStyle='#fff';g.font='900 11px sans-serif';g.textAlign='center';g.fillText(Math.ceil(3-rest),f.x,f.y-42);g.textAlign='left'}
  else if(f.stun>.15){R(f.x-7,f.y-46+Math.sin(last/80)*2,3,3,'#ff0');R(f.x+4,f.y-46-Math.sin(last/80)*2,3,3,'#ff0')}
 }
+// sniper rifle in weapon space: v(d,o), d runs along the gun and o across it
+function rifle(x,v){
+ const P=(fill,edge,pts)=>{x.beginPath();pts.forEach((p,i)=>x[i?'lineTo':'moveTo'](...v(...p)));x.closePath();x.fillStyle=fill;x.fill();if(edge){x.strokeStyle=edge;x.lineWidth=.6;x.lineJoin='round';x.stroke()}};
+ const C=(c,d,o,r)=>{x.fillStyle=c;x.beginPath();x.arc(...v(d,o),r,0,7);x.fill()};
+ // stock with cheek rest and butt pad
+ P('#25252e','#d8dbe6',[[-13,-1.5],[-6,-2.4],[0,-2],[0,1.5],[-4,2],[-11,5],[-13,4.6]]);
+ P('#c8202f',null,[[-10,-1],[-3,-1.2],[-4,.8],[-10,2.6]]);
+ P('#0d0d11','#d8dbe6',[[-14.5,-1.8],[-13,-1.8],[-13,4.8],[-14.5,4.8]]);
+ // grip, magazine, receiver
+ P('#17171d','#d8dbe6',[[0,1.5],[3,1.5],[1.8,6],[-1,5.6]]);
+ P('#3b3f4c','#d8dbe6',[[6,2],[10,2],[10.6,6],[6.6,6.4]]);
+ P('#4a4f5f','#e4e7f0',[[-1,-2.4],[14,-2.4],[14,2],[-1,2]]);
+ // handguard, long barrel, muzzle brake
+ P('#25252e','#d8dbe6',[[14,-1.8],[24,-1.5],[24,1.2],[14,1.8]]);
+ for(const d of [16,18.5,21])P('#c8202f',null,[[d,-.6],[d+1.4,-.6],[d+1.4,.6],[d,.6]]);
+ P('#aab0c0',null,[[24,-1],[37,-1],[37,.5],[24,.5]]);
+ P('#25252e','#e4e7f0',[[37,-2],[42,-2],[42,1.6],[37,1.6]]);
+ for(const d of [38.6,40.4])P('#aab0c0',null,[[d,-2],[d+.7,-2],[d+.7,1.6],[d,1.6]]);
+ // scope on two mounts, glowing lens
+ for(const d of [2,10])P('#6d7282',null,[[d,-4.4],[d+1.6,-4.4],[d+1.6,-2.4],[d,-2.4]]);
+ P('#17171d','#e4e7f0',[[-2,-7.6],[1,-7.6],[2.5,-6.8],[11,-6.8],[13,-8.2],[16,-8.2],[16,-3.4],[13,-3.4],[11,-4.4],[2.5,-4.4],[1,-3.8],[-2,-3.8]]);
+ P('#4dff88',null,[[14.8,-7.6],[16,-7.6],[16,-4],[14.8,-4]]);
+ P('#17171d','#e4e7f0',[[5.5,-8.4],[8,-8.4],[8,-6.8],[5.5,-6.8]]);
+ // folded bipod and the clover emblem
+ x.strokeStyle='#aab0c0';x.lineWidth=.9;x.beginPath();x.moveTo(...v(23,1.2));x.lineTo(...v(15,4.6));x.stroke();
+ for(const [d,o] of [[3,-.9],[2,.4],[4,.4]])C('#4dff88',d,o,.9);
+}
+function markerGear(f,{sx,sy,hx,hy,down,win}){
+ // clover bag, long white hair, red and black coat, skirt
+ poly('#2b2833','#fff',sx-12,sy,sx-5,sy,sx-5,sy+10,sx-12,sy+10);R(sx-10,sy+3,3,3,'#4dff88');
+ poly('#f4f4fa',null,hx-7,hy-3,hx-1,hy-6,hx-3,hy+4,hx-8,hy+15,hx-12,hy+13,hx-9,hy+3);
+ poly('#c8202f',null,sx-4,sy,sx+4,sy,sx+5,sy+10,sx-6,sy+10);poly('#17171d',null,sx-1,sy,sx+2,sy,sx+2,sy+10,sx-1,sy+10);
+ poly('#17171d','#c8202f',sx-6,sy+10,sx+5,sy+10,sx+7,sy+14,sx-8,sy+14);
+ // hat with black and white clovers
+ poly('#17171d','#fff',hx-9,hy-4,hx+9,hy-4,hx+6,hy-6,hx+5,hy-12,hx-5,hy-12,hx-6,hy-6);
+ for(const [x,c] of [[-2,'#fff'],[3,'#888']]){R(hx+x-1,hy-10,2,4,c);R(hx+x-2,hy-9,4,2,c)}
+ const a=down?1.2:win?-1.4:0,gx=sx+7,gy=sy+5,co=Math.cos(a),si=Math.sin(a),v=(d,o)=>[gx+co*d-si*o,gy+si*d+co*o];
+ rifle(g,v);
+ ln('#fff',4,sx,sy+1,sx+1,sy+8,...v(1,1));ln('#fff',4,sx,sy+1,sx+7,sy+8,...v(12,1));
+ if(f.jack>0)for(let k=0;k<4;k++){const u=(last/500+k/4)%1;R(-10+k*6,-u*44,2,2,'#4dff88')}
+ if(f.charge>0){g.strokeStyle=f.charge>=.5?'#ff4d6d':'#fff';g.lineWidth=1;g.beginPath();g.arc(...v(44,0),Math.max(2,7-f.charge*10),0,7);g.stroke()}
+ muzzle(f);
+}
 function draw(f){
  if(f.dummy){dummyDraw(f);return}
  g.save();g.translate(f.x,f.y);g.scale(f.d,1);white=f.flash>0;
@@ -634,7 +722,7 @@ function draw(f){
  }
  ln('#fff',4.5,0,hip,sx,sy,hx,hy+5);
  const flow=(run||dash?5:0)+Math.sin(last/190)*1.5;
- if(!sh&&!f.reap&&!f.dyl){ const c=f.leo?'#b01f30':'#4fbf84',t=Math.sin(last/180)*1.5;
+ if(!sh&&!f.reap&&!f.dyl&&!f.marker){ const c=f.leo?'#b01f30':'#4fbf84',t=Math.sin(last/180)*1.5;
    ln(c,3.5,sx-3,sy,sx+3,sy);ln(c,3,sx-2,sy+1,sx-9-(run||dash?5:0),sy+4+t,sx-13-(run||dash?8:0),sy+3-t); }
  g.fillStyle=white?'#ff5a5a':f.reap?'#a9bfa4':'#fff';g.beginPath();g.arc(hx,hy,6.5,0,7);g.fill();
 ln('#8a3040',.8,hx+2,hy+3,hx+5,hy+2.5);
@@ -676,6 +764,8 @@ ln('#8a3040',.8,hx+2,hy+3,hx+5,hy+2.5);
   dylGear(f,{sx,sy,hx,hy,down,win,run});
  }else if(f.reap){
   reapGear(f,{sx,sy,hx,hy,down,win});
+ }else if(f.marker){
+  markerGear(f,{sx,sy,hx,hy,down,win});
  }else if(f.leo){
   leoGear(f,{sx,sy,hx,hy,run,dash,down,win});
  }else{
@@ -707,6 +797,7 @@ function tag(f){
 function ammo(f){
  const o=foe(f);
  if(f.mark>0)aim(f.x,f.y-48,'#ff2f45');
+ if(f.suit){g.font='900 13px sans-serif';g.fillStyle=SUIT[f.suit][1];g.fillText(SUIT[f.suit][0],f.x-4,f.y-54)}
  if(f.leo&&f.duel){aim(f.x,f.y-48,'#ffd23a');aim(o.x,o.y-48,'#ffd23a');R(f.x-1,G+3,o.x-f.x,2,'#ffd23a')}
  if(f.sticky>0){for(let k=0;k<5;k++){const u=(last/700+k/5)%1;R(f.x-9+k*4,f.y-22+u*20,2.5,3.5,'#ff8a1f')}R(f.x-11,G-2,22,2,'#c8401a')}
  if(f.inf>0)for(let k=0;k<4;k++){const u=(last/600+k/4)%1;R(f.x-8+k*5,f.y-8-u*30,2,2,'#7dff6a')}
@@ -729,7 +820,7 @@ function ammo(f){
  }
  if(f.box){const b=f.box;g.save();g.translate(b.x,b.y);if(b.mode!=='ground')g.rotate(last/90);parcel(-6,-5);g.restore()}
  if(f.bike)bikeDraw(f.bike);
- if(f.sheet||f.leo||f.reap||f.dummy||f.dyl)return;
+ if(f.sheet||f.leo||f.reap||f.dummy||f.dyl||f.marker)return;
  const x=Math.round(f.x),y=Math.round(f.y)-52;
  if(f.reload){
   R(x-17,y,34,7,'#fff');R(x-16,y+1,32,5,'#000');R(x-16,y+1,32*Math.max(0,1-f.cd/1.4),5,'#ffb020');
@@ -738,7 +829,7 @@ function ammo(f){
 function bar(f,x,name){
  R(x,8,100,7,'#333');R(x,8,Math.max(0,f.hp/f.max*100),7,f.sheet?'#d22':'#ec2');
  g.fillStyle='#fff';g.font='8px monospace';
- g.fillText(name+' '+Math.max(0,Math.ceil(f.hp))+(f.dyl?' 음식'+f.food+(f.season?'+':'')+' '+Math.ceil(f.pass)+'초':f.sheet?' 스택'+f.stack:f.leo?' 결투'+f.duels:f.reap||f.dummy?'':' 탄'+f.ammo)+(f.dummy?'':' 궁'+Math.floor(f.ult*100)+'%'),x,24);
+ g.fillText(name+' '+Math.max(0,Math.ceil(f.hp))+(f.dyl?' 음식'+f.food+(f.season?'+':'')+' '+Math.ceil(f.pass)+'초':f.sheet?' 스택'+f.stack:f.leo?' 결투'+f.duels:f.reap||f.dummy?'':' 탄'+f.ammo+(f.jack>0?' 잭팟'+Math.ceil(f.jack):''))+(f.dummy?'':' 궁'+Math.floor(f.ult*100)+'%'),x,24);
 }
 function hud(){
  const M=me(),E=foe(M);
@@ -800,8 +891,8 @@ function loop(t){
    s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
    const o=all().find(t=>side(t)!==side(s.own)&&!gone(t)&&Math.abs(s.x-t.x)<7&&s.y>t.y-32&&s.y<t.y)||foe(s.own);
    if(s.life>0&&Math.abs(s.x-o.x)<7&&s.y>o.y-32&&s.y<o.y){
-    if(o.guard&&!s.nr&&(o.x-s.x)*o.d<0){s.own=o;s.home=null;s.vx*=-2;s.vy=0;s.life=1;o.lit=1}
-    else{if(s.rcpt&&s.own.dyl&&!s.own.rcpt){s.own.rcpt=true;s.own.pass-=3}if(s.lift){o.air=true;o.vy=-230;o.wind=0;o.hold=0}if(!s.own.sheet&&!s.own.leo&&!s.own.reap&&!s.own.dyl&&s.dmg<90)s.own.ult=Math.min(1,s.own.ult+s.dmg/200);hurt(o,s.dmg*(s.max?.5+.5*Math.min(1,s.life/s.max):1),s.stun||0,1,Math.sign(s.vx));if(s.sauce){o.sticky=3;burst(o.x,o.y-18,14,['#ff8a1f','#ffd23a','#c8401a'],120,.5)};s.life=0}
+    if(o.guard&&!s.nr&&(o.x-s.x)*o.d<0){s.own=o;s.mk=null;s.home=null;s.vx*=-2;s.vy=0;s.life=1;o.lit=1}
+    else{if(s.rcpt&&s.own.dyl&&!s.own.rcpt){s.own.rcpt=true;s.own.pass-=3}if(s.lift){o.air=true;o.vy=-230;o.wind=0;o.hold=0}if(!s.own.sheet&&!s.own.leo&&!s.own.reap&&!s.own.dyl&&!s.own.marker&&s.dmg<90)s.own.ult=Math.min(1,s.own.ult+s.dmg/200);if(s.mk)mHit(s,o);else hurt(o,s.dmg*(s.max?.5+.5*Math.min(1,s.life/s.max):1),s.stun||0,1,Math.sign(s.vx));if(s.sauce){o.sticky=3;burst(o.x,o.y-18,14,['#ff8a1f','#ffd23a','#c8401a'],120,.5)};s.life=0}
    }
   }
   shots=shots.filter(s=>s.life>0&&s.y<G);
@@ -869,7 +960,7 @@ sfx=k=>{if(net==='host')sounds.push(k);playSound(k)};
 // one queued input per frame, so a quick tap is never lost
 function ctl(f,n){if(net!=='host'||!humans[n])return bot(f);if(queues[n]&&queues[n].length)helds[n]=queues[n].shift();return helds[n]||{}}
 function startTeamOnline(){
- practice=false;over=false;ally=null;spawnTeams([0,1,2,3].map(n=>humans[n]||n===0?chs[n]:Math.random()*5|0));
+ practice=false;over=false;ally=null;spawnTeams([0,1,2,3].map(n=>humans[n]||n===0?chs[n]:Math.random()*6|0));
  shots=[];fx=[];wins=[0,0];match++;ko=0;queues={};helds={};for(const k in K)K[k]=false;cam=70;freeze=.8;run=true;
  menu.style.display='none';$('again').style.display=$('cancel').style.display=$('start2').style.display='none';
 }
@@ -933,7 +1024,7 @@ $('jn').onclick=()=>connect('guest',{t:'join',code:$('code').value.trim(),ch:+$(
 $('again').onclick=()=>{if(net==='host')teamRoom?startTeamOnline():startMatch();else emit({t:'again'})};
 $('quit').addEventListener('click',()=>{if(ws)leave()});
 // lobby: faces on the left, the chosen fighter in the middle, mode and play at the bottom right
-const NAMES=[['벅','컨트롤러'],['시트','탱커 · CC'],['레오','총잡이'],['리퍼','탱커'],['딜런','서포터']];
+const NAMES=[['벅','컨트롤러'],['시트','탱커 · CC'],['레오','총잡이'],['리퍼','탱커'],['딜런','서포터'],['마커','딜러 · 저격수']];
 let mode='quick';
 function portrait(x,ch,face,t){
  const L=(c,w,...p)=>{x.strokeStyle=c;x.lineWidth=w;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.stroke()};
@@ -978,6 +1069,13 @@ function portrait(x,ch,face,t){
    L('#cfd4e0',1.2,...v(-1,-3),...v(-2.8,-4.8));L('#cfd4e0',.7,...v(2,1.6),...v(3.4,4),...v(5.4,1.6));
    O('#ffd23a',...v(.8,-.6),1.1);O('#fff',...v(0,1.6),2.4);
   }
+  if(ch===5){ // sniper rifle held across the body, red and black coat
+   const Q2=(c,...p)=>{x.fillStyle=c;x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.fill()};
+   Q2('#c8202f',-5,sy-1,5,sy-1,7,sy+13,-8,sy+13);Q2('#17171d',-1.5,sy-1,2,sy-1,2,sy+13,-1.5,sy+13);
+   const v=W(-7,sy+11,-.34,.98);
+   L('#fff',3.5,0,sy,-11,sy+5,...v(1,3));L('#fff',3.5,0,sy,9,sy+3,...v(17,.5));
+   rifle(x,v);O('#fff',...v(1,3.5),2.3);O('#fff',...v(17,1),2.3);
+  }
   if(ch===4){ // delivery box, bag and striped jumper
    for(const k of[-1,1]){L('#4a4a58',5.5,0,-12,6*k,-6,7*k,-1.5);L('#d8262f',1,0,-12,6*k,-6,7*k,-1.5)}
    Q('#d8262f','#ff8a8a',-15,sy-2,-6,sy-1,-6,sy+13,-15,sy+11);
@@ -996,6 +1094,7 @@ function portrait(x,ch,face,t){
  O(ch===3?'#a9bfa4':'#fff',0,hy,8);
  if(ch===3){O('#3cff2a',face?4:3,hy-1,2);if(!face)O('#222',-3,hy-1,1.3);L('#3c4438',3,-8,hy-3,-9,hy-10,-4,hy-7,-2,hy-13,2,hy-8,7,hy-11,7,hy-4);L('#5a564c',1.2,face?1:-3,hy+4,face?6:3,hy+4)}
  else{for(const ex of face?[4]:[-3,3])O(ch===1?'#c8102a':'#2a1c28',ex,hy-1,1.5);L('#8a3040',1,face?2:-2,hy+4,face?6:2,hy+4)}
+ if(ch===5){L('#f4f4fa',3.5,-7,hy-3,-9,hy+6,-11,hy+13);L('#f4f4fa',3.5,7,hy-3,9,hy+6,11,hy+13);L('#17171d',5,-6,hy-8,6,hy-8);L('#fff',1,-9,hy-5,9,hy-5);O('#4dff88',0,hy-9,2);}
  if(ch===4){const Q=(c,...p)=>{x.fillStyle=c;x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.fill()};
   Q('#d8262f',-9,hy-4,-7,hy-10,0,hy-12,7,hy-10,9,hy-4);Q('#ffd23a',-3,hy-12,3,hy-12,4,hy-4,-4,hy-4);if(face)L('#ffd23a',2.6,5,hy-4,14,hy-3);else L('#ffd23a',2.6,-8,hy-3.5,8,hy-3.5)}
  if(ch===0)L('#ffd21f',3.5,-8,hy-4,-8,hy-10,-4,hy-7,-2,hy-13,1,hy-8,5,hy-12,5,hy-7,9,hy-8,8,hy-3);
@@ -1011,15 +1110,16 @@ function lobby(){
   x.setTransform(k,0,0,k,cv.width/2,face?cv.height/2+32*k:cv.height-5*k);portrait(x,ch,face,t);
  };
  paint($('hero'),sel,false);paint($('mini'),sel,true);
- document.querySelectorAll('[data-c] canvas').forEach((cv,i)=>paint(cv,i,true));
+ document.querySelectorAll('[data-c] canvas').forEach((cv,i)=>paint(cv,+cv.parentElement.dataset.c,false));
 }
 const INFO=[
 [['평타','쇼티 2발. 다 쏘면 재장전, 공중에선 한 발로 모아 쏨'],['1','넓고 짧은 산탄 + 뒤로 반동 (5초, 공중 가능)'],['2','좁고 긴 산탄 (7초)'],['3','넓고 긴 산탄, 큰 반동 (10초)'],['궁','대형 산탄. 꾹 눌렀다 떼면 저격탄']],
 [['평타','방망이 3타'],['1','내려찍기, 3초 기절 (9초)'],['2','돌진 휘두르기. 맞히면 한 번 더 눌러 추격 (8초)'],['3','0.5초 타자 자세, 투사체 반사 (6초)'],['궁','강타. 상대 체력 30% 이하면 처형'],['패시브','스택 1개당 받는 피해 5% 감소']],
 [['평타','리볼버 3연사, 재장전 없음'],['1','정조준 한 발. 공중에선 구르며 조준 사격 (2.5초)'],['2','0.5초 반격 자세. 맞으면 막고 되쏨 (7초)'],['3','현상수배: 8초간 맞힐 때마다 피해 +10 (14초)'],['궁','정오의 결투: 1대1, 이속·공속 증가 (한 판 2번)']],
 [['평타','할퀴기 3타, 1타에 감염'],['1','2초 방어하며 회복. 공중에선 주변 밀치기 (10초)'],['2','가까운 적 물기. 공중에선 내려찍기 (8초)'],['3','체력 30% 소모, 5초간 받는 피해를 회복 (18초)'],['궁','언데드: 15초간 안 죽고 피해 70% 감소, 느려짐'],['패시브','체력이 낮을수록 받는 피해 감소']],
-[['평타','상자 → 영수증 → 상자 회수 (돌아오는 상자는 1.5초 정지)'],['1','음식 받는 시간 10초 단축'],['2','음식으로 40 회복 (자힐/아군힐)'],['3','다음 회복 +20. 공중에선 소스 분사(느려짐)'],['궁','오토바이 돌진. 음식 3번 받으면 충전'],['패시브','30초마다 음식 받음']]];
-const COL=['#ffd21f','#ff2f45','#d9954a','#5cff4a','#ff8a1f'];
+[['평타','상자 → 영수증 → 상자 회수 (돌아오는 상자는 1.5초 정지)'],['1','음식 받는 시간 10초 단축'],['2','음식으로 40 회복 (자힐/아군힐)'],['3','다음 회복 +20. 공중에선 소스 분사(느려짐)'],['궁','오토바이 돌진. 음식 3번 받으면 충전'],['패시브','30초마다 음식 받음']],
+[['평타','2발. 첫 발은 표식, 두 번째는 큰 피해 + 표식 터뜨리기'],['1','리롤 샷: 강한 한 발, 표식 새로 뽑기 (6초)'],['2','마크 버스트: 원격으로 터뜨려 20 피해 (8초)'],['3','데스 마커: 0.5초 누르면 더 멀리. 터뜨리면 +10/30/60 (10초)'],['궁','잭팟: 20초간 클로버 100%. 1킬로 충전'],['패시브','표식 ♥60% ♦30% ♣10%']]];
+const COL=['#ffd21f','#ff2f45','#d9954a','#5cff4a','#ff8a1f','#4dff88'];
 function showInfo(ch){const el=$('info');if(!el)return;el.style.setProperty('--c',COL[ch]);el.innerHTML=INFO[ch].map(([k,v])=>'<div><b>'+k+'</b>'+v+'</div>').join('')}
 function pick(ch){
  showInfo(ch);
