@@ -321,8 +321,9 @@ function spawnTeams(ch,keep){
 function attack(f,o){
  if(f.marker){
   if(f.cd>0||f.wind>0||!f.ammo)return;
-  const first=f.ammo===2;mShot(f,first?'a':'b',first?15:35,.6);f.cd=.4;
-  if(!--f.ammo){f.cd=1.8;f.reload=true;sfx('reload')}
+  const first=f.ammo===2,wait=first?.3:.35;
+  mAim(f,wait,()=>mShot(f,first?'a':'b',first?15:35,.6));f.cd=wait+.45;
+  if(!--f.ammo){f.cd=wait+1.8;f.reload=true;sfx('reload')}
   return;
  }
  if(f.dyl){dylAttack(f,o);return}
@@ -383,11 +384,16 @@ function mHit(s,o){
  mHurt(f,o,n);
  if(fresh&&!dead(o))o.suit=roll(f);
 }
+// skills that have (or allow) an air version, per fighter
+const AIR={0:[1],2:[1],3:[1,2],4:[3]};
+// marker: aim first, fire after a short delay
+function mAim(f,t,fire){const d=f.d;f.wind=f.aimT=t;f.act=()=>{f.d=d;fire()}}
 function skill(f,o,k){
+ if(f.y<G-4&&!(AIR[f.ch]||[]).includes(k))return;
  if(f.marker){
   if(f.wind>0)return;
-  if(k===1&&!f.c1){mShot(f,'r',45,.65);f.c1=6}
-  if(k===2&&!f.c2&&o.suit){mPop(o);mHurt(f,o,20);f.c2=8}
+  if(k===1&&!f.c1){mAim(f,.5,()=>mShot(f,'r',45,.65));f.c1=6;sfx('reload')}
+  if(k===2&&!f.c2&&o.suit){mAim(f,.35,()=>{if(o.suit){mPop(o);mHurt(f,o,20)}});f.c2=8;sfx('reload')}
   return;
  }
  if(f.dyl){if(f.wind<=0)dylSkill(f,o,k);return}
@@ -450,7 +456,7 @@ function tick(f,o,i,dt){
  for(const k of ['cd','c1','c2','c3','c4','mark','inf','sticky','shield','eternal','undead','chase','stun','ct','guard','st','swingT','flash','at','jack'])f[k]=Math.max(0,f[k]-dt);
  if(f.reload&&!f.cd){f.ammo=2;f.reload=false;sfx('ready')}
  if(!f.st)f.stack=0;
- f.lit=Math.max(0,f.lit-dt*1.1);if(f.stun)f.hold=f.charge=0;
+ f.lit=Math.max(0,f.lit-dt*1.1);if(f.stun){f.hold=f.charge=0;if(f.marker)f.wind=0}
  let mv=0;
  if(!f.stun&&!f.air){
   if(f.wind>0){f.wind-=dt;if(f.wind<=0)f.act()}
@@ -464,8 +470,9 @@ function tick(f,o,i,dt){
   if(hit('s2'))skill(f,o,2);
   if(f.marker){
    // hold 3 for half a second to reach further, release to fire
-   if(i.s3&&!f.c3)f.charge+=dt;
-   else if(f.charge>0){const far=f.charge>=.5;mShot(f,'d',35,far?1:.65);f.charge=0;f.c3=10;shake=.2}
+   if(f.y<G-4)f.charge=0;
+   else if(i.s3&&!f.c3&&f.wind<=0)f.charge+=dt;
+   else if(f.charge>0){const far=f.charge>=.5;mAim(f,.25,()=>{mShot(f,'d',35,far?1:.65);shake=.2});f.charge=0;f.c3=10}
   }else if(hit('s3'))skill(f,o,3);
   if(!f.sheet&&!f.leo&&!f.reap&&!f.dyl&&!f.marker&&f.y<G-4)f.hold=0;
   else if(f.ult>=1&&f.wind<=0){
@@ -475,7 +482,7 @@ function tick(f,o,i,dt){
   }
  }
  f.prev={...i};
- f.mx+=(mv*(f.sticky>0?.75:1)*(f.dyl?138:f.reap?(f.undead>0?35:62):f.sheet?90:f.leo?(f.duel?165:105):f.marker?100:115)-f.mx)*Math.min(1,dt*18);f.anim+=Math.abs(f.mx)*dt*.14;
+ f.mx+=(mv*(f.sticky>0?.75:1)*(f.dyl?138:f.reap?(f.undead>0?35:62):f.sheet?90:f.leo?(f.duel?165:105):f.marker?(f.wind>0||f.charge>0?30:100):115)-f.mx)*Math.min(1,dt*18);f.anim+=Math.abs(f.mx)*dt*.14;
  f.x+=(f.mx+f.vx)*dt;f.vx*=Math.pow(.02,dt);
  f.vy+=(f.vy<0?850:1200)*dt;f.y=Math.min(G,f.y+f.vy*dt);if(f.y>=G){f.vy=0;f.air=false}
  if(f.dive){
@@ -683,8 +690,10 @@ function markerGear(f,{sx,sy,hx,hy,down,win}){
  // hat with black and white clovers
  poly('#17171d','#fff',hx-9,hy-4,hx+9,hy-4,hx+6,hy-6,hx+5,hy-12,hx-5,hy-12,hx-6,hy-6);
  for(const [x,c] of [[-2,'#fff'],[3,'#888']]){R(hx+x-1,hy-10,2,4,c);R(hx+x-2,hy-9,4,2,c)}
- const a=down?1.2:win?-1.4:0,gx=sx+7,gy=sy+5,co=Math.cos(a),si=Math.sin(a),v=(d,o)=>[gx+co*d-si*o,gy+si*d+co*o];
+ const aiming=!down&&(f.wind>0||f.charge>0),kick=f.at>0?f.at/f.ad:0;
+ const a=down?1.2:win?-1.4:-.16*kick+(aiming||kick?0:.22),gx=sx+(aiming?3:7)-5*kick,gy=sy+(aiming||kick?1:5),co=Math.cos(a),si=Math.sin(a),v=(d,o)=>[gx+co*d-si*o,gy+si*d+co*o];
  rifle(g,v);
+ if(aiming){g.strokeStyle='rgba(255,60,80,.75)';g.lineWidth=.8;g.setLineDash([5,3]);g.beginPath();g.moveTo(...v(43,0));g.lineTo(...v(f.charge>=.5?330:220,0));g.stroke();g.setLineDash([])}
  ln('#fff',4,sx,sy+1,sx+1,sy+8,...v(1,1));ln('#fff',4,sx,sy+1,sx+7,sy+8,...v(12,1));
  if(f.jack>0)for(let k=0;k<4;k++){const u=(last/500+k/4)%1;R(-10+k*6,-u*44,2,2,'#4dff88')}
  if(f.charge>0){g.strokeStyle=f.charge>=.5?'#ff4d6d':'#fff';g.lineWidth=1;g.beginPath();g.arc(...v(44,0),Math.max(2,7-f.charge*10),0,7);g.stroke()}
@@ -954,7 +963,51 @@ addEventListener('resize',fit);fit();
 let net=null,ws=null,slot=1,teamRoom=false,humans={},queues={},helds={},queue=[],held={},sounds=[],acc=0,sent='',chs=[0,0];
 const $=id=>document.getElementById(id),say=t=>$('msg').textContent=t;
 const me=()=>net==='guest'?[A,B,C,D][slot]:A;
-const emit=m=>{if(ws&&ws.readyState===1)ws.send(typeof m==='string'?m:JSON.stringify(m))};
+// direct phone-to-phone link for one-on-one; the server stays as the fallback
+let pc=null,chan={},rtcQ=Promise.resolve(),seq=0,lastN=0,ping=0,pingAt=0;
+const direct=l=>chan[l]&&chan[l].readyState==='open';
+const emit=(m,lane)=>{
+ const t=typeof m==='string'?m:JSON.stringify(m);
+ if(lane&&direct(lane))try{chan[lane].send(t);return}catch(e){}
+ if(ws&&ws.readyState===1)ws.send(t);
+};
+function dropPeer(){const p=pc;pc=null;chan={};sent='';if(p)p.close()}
+function wire(c){
+ chan[c.label]=c;
+ c.onopen=()=>sent='';
+ c.onmessage=e=>{if(ws&&ws.onmessage)ws.onmessage(e)};
+}
+function makePeer(){
+ dropPeer();
+ if(!window.RTCPeerConnection)return null;
+ const p=pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+ p.onicecandidate=e=>{if(e.candidate&&pc===p)emit({t:'rtc',ice:e.candidate})};
+ p.ondatachannel=e=>wire(e.channel);
+ p.onconnectionstatechange=()=>{if(pc===p&&/failed|disconnected|closed/.test(p.connectionState))dropPeer()};
+ return p;
+}
+function offer(){
+ const p=makePeer();if(!p)return;
+ // s: game frames, late ones are thrown away. r: button presses, must arrive
+ wire(p.createDataChannel('s',{ordered:false,maxRetransmits:0}));wire(p.createDataChannel('r'));
+ rtcQ=rtcQ.then(async()=>{await p.setLocalDescription(await p.createOffer());emit({t:'rtc',sdp:p.localDescription})}).catch(()=>{});
+}
+function signal(m){
+ rtcQ=rtcQ.then(async()=>{
+  if(m.sdp){
+   if(m.sdp.type==='offer'){const p=makePeer();if(!p)return;await p.setRemoteDescription(m.sdp);await p.setLocalDescription(await p.createAnswer());emit({t:'rtc',sdp:p.localDescription})}
+   else if(pc)await pc.setRemoteDescription(m.sdp);
+  }else if(pc)await pc.addIceCandidate(m.ice);
+ }).catch(()=>{});
+}
+function netTag(){
+ let el=$('ping');
+ if(!el){el=document.createElement('div');el.id='ping';el.style.cssText='position:fixed;top:calc(38px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font:11px system-ui,sans-serif;color:#9a9aa6;pointer-events:none';document.body.appendChild(el)}
+ const t=!ws||!net||menu.style.display!=='none'?'':(direct('s')?'직접 연결':'서버 경유')+(net==='guest'&&ping?' · 핑 '+ping+'ms':net==='host'?' · 방장':'');
+ if(el.textContent!==t)el.textContent=t;
+ if(net==='guest'&&performance.now()-pingAt>1000){pingAt=performance.now();emit({t:'pp',ts:pingAt},'r')}
+}
+setInterval(netTag,250);
 const playSound=sfx;
 sfx=k=>{if(net==='host')sounds.push(k);playSound(k)};
 // one queued input per frame, so a quick tap is never lost
@@ -970,16 +1023,20 @@ function startMatch(){
  menu.style.display='none';$('again').style.display='none';$('cancel').style.display='none';freeze=.8;run=true;
 }
 function sync(dt){
- if(net==='guest'){const now=JSON.stringify(K);if(now!==sent){sent=now;emit({t:'in',k:K})}return}
+ if(net==='guest'){const now=JSON.stringify(K);if(now!==sent){sent=now;emit({t:'in',k:K},'r')}return}
  if(!A||(acc+=dt)<1/30)return;
  // slow connection: skip a frame instead of piling up old ones
- if(run&&ws&&ws.bufferedAmount>65536)return;
+ if(run&&(direct('s')?chan.s.bufferedAmount:ws?ws.bufferedAmount:0)>65536)return;
  acc=0;
  const ref=(key,v)=>v===A?'@A':v===B?'@B':C&&v===C?'@C':D&&v===D?'@D':v;
- emit(JSON.stringify({t:'s',a:{...A},b:{...B},c:C&&{...C},d:D&&{...D},shots,fx,wins,ko,over,shake,snd:sounds,end:!run&&Math.max(...wins)>=2,menu:menu.style.display!=='none'},(k,v)=>typeof v==='number'?Math.round(v*100)/100:ref(k,v)));
+ const end=!run&&Math.max(...wins)>=2,inMenu=menu.style.display!=='none';
+ emit(JSON.stringify({t:'s',n:++seq,a:{...A},b:{...B},c:C&&{...C},d:D&&{...D},shots,fx,wins,ko,over,shake,snd:sounds,end,menu:inMenu},(k,v)=>typeof v==='number'?Math.round(v*100)/100:ref(k,v)),end||inMenu?null:'s');
  sounds=[];
 }
 function apply(m){
+ // a frame that arrives late is older than what is on screen
+ if(m.n<=lastN&&!m.end&&!m.menu)return;
+ lastN=Math.max(lastN,m.n);
  const old=[A,B,C,D];
  A=m.a;B=m.b;C=m.c;D=m.d;
  [A,B,C,D].forEach((f,i)=>{if(!f)return;f.tx=f.x;f.ty=f.y;const p=old[i];if(p&&p.ch===f.ch&&Math.hypot(p.x-f.x,p.y-f.y)<60){f.x=p.x;f.y=p.y}});
@@ -991,7 +1048,7 @@ function apply(m){
 }
 let searching=false;
 function leave(text){
- searching=false;
+ searching=false;dropPeer();lastN=0;ping=0;
  if(ws){ws.onclose=null;ws.close()}ws=null;net=null;run=false;match++;
  menu.style.display='flex';$('again').style.display='none';$('cancel').style.display=$('start2').style.display='none';$('t').textContent='Rift';say(text||'');
 }
@@ -1003,6 +1060,9 @@ function connect(role,first){
  ws.onmessage=e=>{
   const m=JSON.parse(e.data);
   if(m.t==='ping')return emit({t:'pong'});
+  if(m.t==='rtc')return signal(m);
+  if(m.t==='pp')return emit({t:'po',ts:m.ts,to:m.slot},'r');
+  if(m.t==='po'){if(!m.to||m.to===slot)ping=Math.round(performance.now()-m.ts);return}
   if(m.t==='start'||m.t==='joined')searching=false;
   if(m.t==='wait'){say('상대를 찾는 중…');$('cancel').style.display=''}
   if(m.t==='code'){roomCode=m.code;$('cancel').style.display='';
@@ -1010,7 +1070,7 @@ function connect(role,first){
    else say('방 코드 '+m.code+' · 친구를 기다리는 중')}
   if(m.t==='p'&&net!=='guest'){humans[m.slot]=true;chs[m.slot]=+m.ch|0;say('방 코드 '+roomCode+' · '+Object.keys(humans).length+'/4명 (빈자리는 봇)')}
   if(m.t==='left'){delete humans[m.slot]}
-  if(m.t==='start'){humans={0:true,1:true};teamRoom=false;C=D=null;net='host';chs[1]=+m.ch|0;say('');startMatch()}
+  if(m.t==='start'){humans={0:true,1:true};teamRoom=false;C=D=null;net='host';chs[1]=+m.ch|0;say('');startMatch();offer()}
   if(m.t==='joined'){net='guest';slot=m.slot||1;say(m.team?'들어왔어요! 방장이 시작하길 기다리는 중':'');$('cancel').style.display=''}
   if(m.t==='error')leave(m.msg);
   if(m.t==='bye')leave('상대가 나갔어요');
@@ -1125,7 +1185,7 @@ const INFO=[
 [['평타','리볼버 3연사, 재장전 없음'],['1','정조준 한 발. 공중에선 구르며 조준 사격 (2.5초)'],['2','0.5초 반격 자세. 맞으면 막고 되쏨 (7초)'],['3','현상수배: 8초간 맞힐 때마다 피해 +10 (14초)'],['궁','정오의 결투: 1대1, 이속·공속 증가 (한 판 2번)']],
 [['평타','할퀴기 3타, 1타에 감염'],['1','2초 방어하며 회복. 공중에선 주변 밀치기 (10초)'],['2','가까운 적 물기. 공중에선 내려찍기 (8초)'],['3','체력 30% 소모, 5초간 받는 피해를 회복 (18초)'],['궁','언데드: 15초간 안 죽고 피해 70% 감소, 느려짐'],['패시브','체력이 낮을수록 받는 피해 감소']],
 [['평타','상자 → 영수증 → 상자 회수 (돌아오는 상자는 1.5초 정지)'],['1','음식 받는 시간 10초 단축'],['2','음식으로 40 회복 (자힐/아군힐)'],['3','다음 회복 +20. 공중에선 소스 분사(느려짐)'],['궁','오토바이 돌진. 음식 3번 받으면 충전'],['패시브','30초마다 음식 받음']],
-[['평타','2발. 첫 발은 표식, 두 번째는 큰 피해 + 표식 터뜨리기'],['1','리롤 샷: 강한 한 발, 표식 새로 뽑기 (6초)'],['2','마크 버스트: 원격으로 터뜨려 20 피해 (8초)'],['3','데스 마커: 0.5초 누르면 더 멀리. 터뜨리면 +10/30/60 (10초)'],['궁','잭팟: 20초간 클로버 100%. 1킬로 충전'],['패시브','표식 ♥60% ♦30% ♣10%']]];
+[['평타','2발. 첫 발은 표식, 두 번째는 큰 피해 + 표식 터뜨리기'],['1','리롤 샷: 오래 조준 후 강한 한 발, 표식 새로 뽑기 (6초)'],['2','마크 버스트: 원격으로 터뜨려 20 피해 (8초)'],['3','데스 마커: 0.5초 누르면 더 멀리. 터뜨리면 +10/30/60 (10초)'],['궁','잭팟: 20초간 클로버 100%. 1킬로 충전'],['패시브','표식 ♥60% ♦30% ♣10%']]];
 const COL=['#ffd21f','#ff2f45','#d9954a','#5cff4a','#ff8a1f','#4dff88'];
 function showInfo(ch){const el=$('info');if(!el)return;el.style.setProperty('--c',COL[ch]);el.innerHTML=INFO[ch].map(([k,v])=>'<div><b>'+k+'</b>'+v+'</div>').join('')}
 function pick(ch){
