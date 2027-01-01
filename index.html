@@ -164,7 +164,7 @@ function bat(f,o,dmg,stun,push,reach){
  fx.push({x:f.x,y:f.y-14,r:reach,t:.2,c:'255,40,40',arc:f.d});
  f.lit=1;f.swingT=.2;
  const dx=(o.x-f.x)*f.d;
- if(dx>-6&&dx<reach&&Math.abs(o.y-f.y)<28){
+ if(dx>-16&&dx<reach&&Math.abs(o.y-f.y)<42){
   hurt(o,dmg,stun,push,f.d);
   burst(o.x,o.y-18,12,['#ff2f45','#fff','#8c1830'],170,.35);freeze=.11;shake=Math.max(shake,.22);
   if(stun){f.ult=Math.min(1,f.ult+.2);f.stack=Math.min(5,f.stack+1);f.st=10}
@@ -356,7 +356,7 @@ function attack(f,o){
   f.wind=c===1?.02:.18;f.lit=Math.max(f.lit,.5);
   f.act=()=>{
    if(c===2){f.x+=f.d*12;f.vy=-90}
-   bat(f,o,[15,20,25][c],[.2,0,.5][c]||(c===1?.01:0),c===1?16:0,34);
+   bat(f,o,[15,20,25][c],[.2,0,.5][c]||(c===1?.01:0),c===1?16:0,50);
   };
   f.combo=(c+1)%3;f.ct=2;f.cd=c===2?3:.4;
  }
@@ -409,12 +409,12 @@ function skill(f,o,k){
   if(k===3&&!f.c3)blast(f,11,10,.8,140,10,'c3',560);
   return;
  }
- if(k===1&&!f.c1){f.kind=2;f.wind=.35;f.act=()=>bat(f,o,35,3,6,44);f.c1=9}
+ if(k===1&&!f.c1){f.kind=2;f.wind=.35;f.act=()=>bat(f,o,35,3,6,64);f.c1=9}
  if(k===2){
   if(f.chase>0){
-   f.chase=0;f.d=o.x>f.x?1:-1;f.x=o.x-f.d*24;f.kind=1;bat(f,o,30,2,48,44);
+   f.chase=0;f.d=o.x>f.x?1:-1;f.x=o.x-f.d*24;f.kind=1;bat(f,o,30,2,48,62);
   }else if(!f.c2){
-   f.vx=f.d*380;f.kind=0;f.wind=.14;f.act=()=>{if(bat(f,o,20,.05,16,42))f.chase=3};f.c2=8;
+   f.vx=f.d*380;f.kind=0;f.wind=.14;f.act=()=>{if(bat(f,o,20,.05,16,60))f.chase=3};f.c2=8;
   }
  }
  if(k===3&&!f.c3){f.guard=.5;f.c3=6}
@@ -533,12 +533,12 @@ function sfx(k){
 }
 function play(f,name,dur){if(!f.sheet){f.an=name;f.at=dur;f.ad=dur}}
 // muzzle flash, drawn in the fighter's facing direction
-function muzzle(f){
+function muzzle(f,tip,ang){
  const sz={atk:7,air:8,s1:10,s2:8,s3:14,ult:20,snipe:12}[f.an];
  if(!sz||f.at<=0||f.stun)return;
  const q=1-f.at/f.ad;if(q>.6)return;
- const air=f.an==='air',n=sz*(1-q),len=n*(f.an==='s2'||f.an==='snipe'?2.6:1.5),x=air?0:f.leo?27:21,y=air?0:f.leo?-22:-13;
- g.save();if(air){g.translate(18,-12);g.rotate(f.th)}
+ const air=f.an==='air',n=sz*(1-q),len=n*(f.an==='s2'||f.an==='snipe'?2.6:1.5),x=tip||air?0:f.leo?27:21,y=tip||air?0:f.leo?-22:-13;
+ g.save();if(tip){g.translate(...tip);g.rotate(ang)}else if(air){g.translate(18,-12);g.rotate(f.th)}
  const tri=(c,l,w)=>{g.fillStyle=c;g.beginPath();g.moveTo(x,y-w*.35);g.lineTo(x+l*.55,y-w);g.lineTo(x+l*.6,y-w*.35);g.lineTo(x+l,y);g.lineTo(x+l*.6,y+w*.35);g.lineTo(x+l*.55,y+w);g.lineTo(x,y+w*.35);g.fill()};
  tri('#ff7a1a',len,n*.7);tri('#ffd23a',len*.75,n*.45);tri('#fff',len*.45,n*.22);
  for(let i=0;i<4;i++)R(x+len*(.4+q+i*.12),y+(i%2?1:-1)*(n*.4+q*8+i),1.5,1.5,'#ffb830');
@@ -695,13 +695,17 @@ function markerGear(f,{sx,sy,hx,hy,down,win}){
  for(const [x,c] of [[-2,'#fff'],[3,'#888']]){R(hx+x-1,hy-10,2,4,c);R(hx+x-2,hy-9,4,2,c)}
  const aiming=!down&&(f.wind>0||f.charge>0),kick=f.at>0?f.at/f.ad:0;
  const q=kick?1-kick:0,rise=q>.35?Math.sin((q-.35)/.65*Math.PI):0;
- const a=down?1.2:win?-1.4:-.38*rise+(aiming||kick?0:.22),gx=sx+(aiming||kick?3:7)-5*rise,gy=sy+(aiming||kick?1:5),co=Math.cos(a),si=Math.sin(a),v=(d,o)=>[gx+co*d-si*o,gy+si*d+co*o];
+  const m=POSE[f===A?0:f===B?1:f===C?2:3];
+ const ta=down?1.2:win?-1.4:-.22*rise+(aiming||kick?0:.22),tx=(aiming||kick?3:6)-3*rise,ty=aiming||kick?1:4;
+ if(m.a===undefined){m.a=ta;m.gx=tx;m.gy=ty}
+ m.a+=(ta-m.a)*.22;m.gx+=(tx-m.gx)*.22;m.gy+=(ty-m.gy)*.22;
+ const a=m.a,gx=sx+m.gx,gy=sy+m.gy,co=Math.cos(a),si=Math.sin(a),v=(d,o)=>[gx+co*d-si*o,gy+si*d+co*o];
  rifle(g,v);
  if(aiming){g.strokeStyle='rgba(255,60,80,.75)';g.lineWidth=.8;g.setLineDash([5,3]);g.beginPath();g.moveTo(...v(43,0));g.lineTo(...v(f.charge>=.5?330:220,0));g.stroke();g.setLineDash([])}
  ln('#fff',4,sx,sy+1,sx+1,sy+8,...v(1,1));ln('#fff',4,sx,sy+1,sx+7,sy+8,...v(12,1));
  if(f.jack>0)for(let k=0;k<4;k++){const u=(last/500+k/4)%1;R(-10+k*6,-u*44,2,2,'#4dff88')}
  if(f.charge>0){g.strokeStyle=f.charge>=.5?'#ff4d6d':'#fff';g.lineWidth=1;g.beginPath();g.arc(...v(44,0),Math.max(2,7-f.charge*10),0,7);g.stroke()}
- muzzle(f);
+ muzzle(f,v(42,0),a);
 }
 // bigger body language for every fighter; drawing only, hitboxes stay the same
 const POSE=[{},{},{},{}];
@@ -723,7 +727,7 @@ function motion(f){
  lean*=amp;push*=amp;sx=1+(sx-1)*amp;sy=1+(sy-1)*amp;
  if(f.marker&&!(f.flash>0)){ // stay level while aiming and firing, tip back only after the shot
   const q=f.at>0&&f.an!=='dash'?1-f.at/f.ad:0,back=q>.35?Math.sin((q-.35)/.65*Math.PI):0;
-  lean=-.15*back;push=-3*back;sx=1;sy=1;
+  lean=-.06*back;push=-2*back;sx=1;sy=1;
  }
  g.translate(push,0);g.rotate(lean);g.scale(sx,sy);
  if((f.sheet||f.reap)&&hit>.25){ // swoosh, melee only
@@ -814,7 +818,7 @@ ln('#8a3040',.8,hx+2,hy+3,hx+5,hy+2.5);
   ln('#ffd21f',3,hx-5,hy-4,hx-6,hy-9,hx-2,hy-6,hx,hy-11,hx+2,hy-6,hx+6,hy-9,hx+4,hy-4);
   // gun angle: diagonal in the air, raised for reload, lowered when hurt
   const k=f.at>0&&!dash?f.at/f.ad:0;
-  let a=down?1.3:f.an==='air'&&f.at>0?f.th:f.reload?-.9:win?-1.4:0;
+  let a=down?1.3:f.an==='air'&&f.at>0?f.th:f.reload&&f.at<=0?-.9:win?-1.4:0;
   const gx=sx+7-k*4,gy=sy+5-k*2;a-=a===0?k*.35:0;
   const c=Math.cos(a),n=Math.sin(a),at=d=>[gx+c*d,gy+n*d];
   ln('#fff',4,sx,sy+1,sx+1,sy+8,gx,gy);ln('#fff',4,sx,sy+1,(sx+at(6)[0])/2,sy+7,...at(6));
@@ -826,7 +830,7 @@ ln('#8a3040',.8,hx+2,hy+3,hx+5,hy+2.5);
   g.fillStyle='#fff';for(const d of [1,8]){g.beginPath();g.arc(...v(d,2),2.3,0,7);g.fill()}
   ln('#fff',4,sx,sy+1,sx+1,sy+7,...v(0,1));
   if(f.hold>0){g.strokeStyle='#ffd23a';g.lineWidth=1;g.beginPath();g.arc(...at(19),Math.max(1,6-f.hold*6),0,7);g.stroke()}
-  muzzle(f);
+  muzzle(f,v(17,-.6),a);
  }
  if(dash)for(let k=0;k<4;k++)R(-30-(last/40+k*7|0)%10,-6-k*7,14,1,'#777');
  white=false;g.restore();
