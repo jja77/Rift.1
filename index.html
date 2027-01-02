@@ -521,13 +521,15 @@ const HEAD=[
 ['..H.......H...','..HH.....HH...','...BBBBBBB....','.BBBBBBBBBBB..','BBBBBBBBBBBBB.','BBBBBPPBBPPB..','BBBPPPPPPPPP..','BBBPPPPPRPPR..','BBBPPPPPRPPR..','BBB.PPPPPMWM..','BBB...........','RR............']];
 let white=false;
 // sound effects, synthesized so no audio files are needed
-let AC=null,NB=null,mute=false;
+let AC=null,NB=null,mute=false,master_=null;
+// every sound goes through one volume knob
+function master(){if(!master_){master_=AC.createGain();master_.gain.value=opt.vol/100;master_.connect(AC.destination)}return master_}
 function audio(){
  if(typeof AudioContext==='undefined'&&typeof webkitAudioContext==='undefined')return;
  if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();NB=AC.createBuffer(1,AC.sampleRate*.7,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  AC.resume();
 }
-function env(node,vol,dur,at){const v=AC.createGain();v.gain.setValueAtTime(vol,at);v.gain.exponentialRampToValueAtTime(.001,at+dur);node.connect(v);v.connect(AC.destination)}
+function env(node,vol,dur,at){const v=AC.createGain();v.gain.setValueAtTime(vol,at);v.gain.exponentialRampToValueAtTime(.001,at+dur);node.connect(v);v.connect(master())}
 function noise(freq,vol,dur,delay=0){const at=AC.currentTime+delay,n=AC.createBufferSource(),q=AC.createBiquadFilter();n.buffer=NB;q.type='lowpass';q.frequency.setValueAtTime(freq,at);n.connect(q);env(q,vol,dur,at);n.start(at);n.stop(at+dur)}
 function tone(a,b,vol,dur,type='square',delay=0){const at=AC.currentTime+delay,o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(a,at);o.frequency.exponentialRampToValueAtTime(b,at+dur);env(o,vol,dur,at);o.start(at);o.stop(at+dur)}
 function sfx(k){
@@ -1197,7 +1199,7 @@ function loop(t){
  outroStep(dt);
  g.setTransform(S,0,0,S,0,0);
  R(0,0,320,180,'#000');
- g.save();if(shake>0){shake-=dt;g.translate(Math.random()*4-2,Math.random()*4-2)}
+ g.save();if(shake>0){shake-=dt;if(opt.shake)g.translate(Math.random()*4-2,Math.random()*4-2)}
  if(A)cam+=(Math.max(0,Math.min(W-320,view().x-160))-cam)*Math.min(1,dt*8);
  g.save();g.translate(-Math.round(cam),0);
  drawMap();
@@ -1215,6 +1217,7 @@ function loop(t){
    g.restore();continue;
   }
   if(e.num){
+   if(!opt.num)continue;
    const big=e.num>=40;e.y-=18*dt;g.globalAlpha=Math.min(1,e.t*3);g.font=`900 ${big?14:10}px sans-serif`;g.textAlign='center';g.lineWidth=3;g.strokeStyle='#000';
    g.strokeText(e.num,e.x,e.y);g.fillStyle=e.heal?'#7dff6a':big?'#ffb020':'#fff';g.fillText(e.num,e.x,e.y);g.textAlign='left';g.globalAlpha=1;continue}
   if(e.claw){for(let k=-1;k<=1;k++){g.strokeStyle=e.t>.09?'#fff':'#7dff6a';g.lineWidth=2;g.beginPath();g.moveTo(e.x-e.d*8,e.y-10+k*6);g.lineTo(e.x+e.d*9,e.y+8+k*6);g.stroke()}continue}
@@ -1285,7 +1288,7 @@ function signal(m){
 function netTag(){
  let el=$('ping');
  if(!el){el=document.createElement('div');el.id='ping';el.style.cssText='position:fixed;top:calc(38px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font:11px system-ui,sans-serif;color:#9a9aa6;pointer-events:none';document.body.appendChild(el)}
- const t=!ws||!net||menu.style.display!=='none'?'':(direct('s')?'직접 연결':'서버 경유')+(net==='guest'&&ping?' · 핑 '+ping+'ms':net==='host'?' · 방장':'');
+ const t=!opt.ping||!ws||!net||menu.style.display!=='none'?'':(direct('s')?'직접 연결':'서버 경유')+(net==='guest'&&ping?' · 핑 '+ping+'ms':net==='host'?' · 방장':'');
  if(el.textContent!==t)el.textContent=t;
  if(net==='guest'&&performance.now()-pingAt>1000){pingAt=performance.now();emit({t:'pp',ts:pingAt},'r')}
 }
@@ -1528,9 +1531,9 @@ $('train').onclick=()=>{
 };
 // training settings: pick the map while you practise
 const cfg=document.createElement('button'),panel=document.createElement('div');
-cfg.textContent='⚙ 설정';
-cfg.style.cssText='position:fixed;z-index:6;display:none;top:calc(6px + env(safe-area-inset-top,0px));left:calc(50% + 86px);padding:4px 10px;border:1px solid #555;border-radius:999px;background:#141418;color:#eee';
-panel.style.cssText='position:fixed;z-index:20;display:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,90vw);padding:14px;border:2px solid #555;border-radius:14px;background:#141418f5;color:#eee;font:700 14px system-ui,sans-serif;text-align:center';
+cfg.textContent='⚙';
+cfg.style.cssText='position:fixed;z-index:6;top:calc(6px + env(safe-area-inset-top,0px));left:calc(50% + 86px);padding:4px 10px;border:1px solid #555;border-radius:999px;background:#141418;color:#eee';
+panel.style.cssText='position:fixed;max-height:90vh;overflow-y:auto;box-sizing:border-box;touch-action:pan-y;z-index:40;display:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,90vw);padding:14px;border:2px solid #555;border-radius:14px;background:#141418f5;color:#eee;font:700 14px system-ui,sans-serif;text-align:center';
 document.body.append(cfg,panel);
 function showPanel(){
  panel.innerHTML='<div style="margin-bottom:10px">훈련장 맵</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>';
@@ -1544,9 +1547,64 @@ function showPanel(){
  btn('닫기',false,()=>panel.style.display='none');
  panel.style.display='block';
 }
-cfg.onclick=()=>panel.style.display==='block'?panel.style.display='none':showPanel();
-setInterval(()=>{const on=practice&&run&&menu.style.display==='none';cfg.style.display=on?'':'none';if(!on)panel.style.display='none'},200);
+cfg.onclick=()=>panel.style.display==='block'?panel.style.display='none':openSettings();
 mapBtn();
+// settings, keyboard controls and the bot fallback
+const DEF={vol:100,shake:true,vib:true,num:true,ping:true,size:100,alpha:100,swap:false,keys:{left:'KeyA',right:'KeyD',jump:'KeyW',dash:'Space',atk:'KeyJ',s1:'KeyU',s2:'KeyI',s3:'KeyO',ult:'KeyK'}};
+const opt=JSON.parse(JSON.stringify(DEF));
+try{const v=JSON.parse(localStorage.getItem('rift-opt'));if(v){Object.assign(opt.keys,v.keys);delete v.keys;Object.assign(opt,v)}}catch(e){}
+const padCss=document.createElement('style');document.head.appendChild(padCss);
+function applyOpt(){
+ padCss.textContent='.pad{zoom:'+opt.size/100+';opacity:'+opt.alpha/100+'}'+(opt.swap?'#l{left:auto;right:10px}#r{right:auto;left:10px}':'');
+ if(master_)master_.gain.value=opt.vol/100;
+ try{localStorage.setItem('rift-opt',JSON.stringify(opt))}catch(e){}
+}
+const KEYNAME={left:'왼쪽',right:'오른쪽',jump:'점프',dash:'대쉬',atk:'평타',s1:'스킬 1',s2:'스킬 2',s3:'스킬 3',ult:'궁극기'};
+const ARROWS={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump'};
+let binding=null;
+const keyOf=c=>Object.keys(opt.keys).find(k=>opt.keys[k]===c)||ARROWS[c];
+addEventListener('keydown',e=>{
+ if(binding){e.preventDefault();if(e.code!=='Escape'){const old=keyOf(e.code);if(old&&opt.keys[old]===e.code)opt.keys[old]=opt.keys[binding];opt.keys[binding]=e.code}binding=null;applyOpt();openSettings();return}
+ if(e.code==='Escape'){panel.style.display==='block'?panel.style.display='none':openSettings();return}
+ if(e.target&&e.target.tagName==='INPUT')return;
+ const k=keyOf(e.code);if(k){e.preventDefault();audio();K[k]=true}
+});
+addEventListener('keyup',e=>{const k=keyOf(e.code);if(k)K[k]=false});
+addEventListener('blur',()=>{for(const k in opt.keys)K[k]=false});
+function openSettings(){
+ panel.innerHTML='<div style="font-size:17px;margin-bottom:6px">설정</div>';
+ const row=(label,control)=>{const d=document.createElement('div');d.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid #2c2c36';const a=document.createElement('span');a.textContent=label;d.append(a,control);panel.appendChild(d)};
+ const head=t=>{const d=document.createElement('div');d.textContent=t;d.style.cssText='text-align:left;color:#ffd21f;margin-top:10px';panel.appendChild(d)};
+ const btn=(text,act)=>{const b=document.createElement('button');b.textContent=text;b.style.cssText='padding:6px 14px;min-width:84px;border-radius:10px;border:2px solid #3a3a44;background:#23232c;color:#eee;font:700 13px system-ui';b.onclick=act;return b};
+ const slider=(key,min,max)=>{const i=document.createElement('input');i.type='range';i.min=min;i.max=max;i.step=5;i.value=opt[key];i.style.cssText='width:140px;touch-action:pan-x';i.oninput=()=>{opt[key]=+i.value;applyOpt()};return i};
+ const toggle=key=>{const b=btn(opt[key]?'켜짐':'꺼짐',()=>{opt[key]=!opt[key];b.textContent=opt[key]?'켜짐':'꺼짐';applyOpt()});return b};
+ if(practice&&menu.style.display==='none')row('훈련장 맵',btn('바꾸기',showPanel));
+ head('소리 · 화면');
+ row('효과음 크기',slider('vol',0,100));row('화면 흔들림',toggle('shake'));row('맞을 때 진동',toggle('vib'));row('피해 숫자',toggle('num'));row('핑 표시',toggle('ping'));
+ head('터치 버튼');
+ row('버튼 크기',slider('size',70,130));row('버튼 진하기',slider('alpha',30,100));row('좌우 바꾸기',toggle('swap'));
+ head('키보드 (PC) · 방향키도 사용 가능');
+ for(const k in KEYNAME)row(KEYNAME[k],btn(binding===k?'키를 누르세요':opt.keys[k].replace(/^Key|^Digit/,''),()=>{binding=k;openSettings()}));
+ const end=document.createElement('div');end.style.cssText='display:flex;gap:8px;justify-content:center;margin-top:12px';
+ end.append(btn('처음 설정',()=>{Object.assign(opt,JSON.parse(JSON.stringify(DEF)));applyOpt();openSettings()}),btn('닫기',()=>{binding=null;panel.style.display='none'}));
+ panel.appendChild(end);
+ panel.style.display='block';
+}
+// offline fights pause while the settings are open
+setInterval(()=>{if(panel.style.display==='block'&&!net&&!practice&&run&&menu.style.display==='none')freeze=Math.max(freeze,.15)},50);
+let myHp=0;
+setInterval(()=>{const f=A&&me();if(!f)return;if(opt.vib&&f.hp<myHp&&menu.style.display==='none'&&navigator.vibrate)navigator.vibrate(35);myHp=f.hp},100);
+// quick match: nobody found in 3 minutes means a fight against a bot
+const BOT_AFTER=180;
+let searchFrom=0;
+setInterval(()=>{
+ if(!searching){searchFrom=0;return}
+ if(!searchFrom)searchFrom=Date.now();
+ const left=BOT_AFTER-Math.floor((Date.now()-searchFrom)/1000);
+ if(left>0){say('상대를 찾는 중… '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' 뒤 봇전');return}
+ leave('');chs=[+$('ch').value,Math.random()*6|0];startMatch();
+},500);
+applyOpt();
 // the preview page has no game server, so only the training room works there
 if(/claude/.test(location.hostname||'')){setMode('train');document.querySelectorAll('[data-m]').forEach(o=>{if(o.dataset.m!=='train'&&o.dataset.m!=='team')o.style.display='none'});say('온라인 대전은 Render 주소에서 할 수 있어요')}
 requestAnimationFrame(loop);
