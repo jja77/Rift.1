@@ -1116,10 +1116,10 @@ function drawOutro(){
  g.save();g.translate(-80+(cx+80)*slide,158);g.scale(k,k);portrait(g,f.ch,false,t*1000);g.restore();
  if(t<CUT){
   const q=ease((t-.5)/.4),x=232+(1-q)*140;
-  g.fillStyle=col;g.font='900 11px sans-serif';g.fillText(won?'VICTORY':'DEFEAT',x,58);
+  g.fillStyle=col;g.font='900 11px sans-serif';g.fillText((won?'VICTORY':'DEFEAT')+' · MVP',x,58);
   g.fillStyle='#fff';g.font='900 34px sans-serif';g.fillText(NAMES[f.ch][0],x,92);
   g.font='700 10px sans-serif';g.fillText(NAMES[f.ch][1],x,106);
-  g.fillText(wins[0]+' : '+wins[1],x,126);
+  g.fillText('킬 '+stats[outro.w].k+' / 데스 '+stats[outro.w].d,x,122);g.font='700 7px sans-serif';g.fillText('라운드 '+wins[0]+' : '+wins[1],x,139);
  }else{
   const u=t-CUT,z=u<.18?4-u/.18*3:1,j=u<.4?(Math.random()-.5)*8*(1-u/.4):0;
   g.translate(160+j,94+j);g.rotate(-.1);g.scale(z,z);g.font='italic 900 58px sans-serif';
@@ -1192,7 +1192,7 @@ function loop(t){
    setTimeout(()=>{
     if(id!==match)return;
     if(wins[0]<2&&wins[1]<2)nextRound();
-    else{const team=me?0:1,list=all(),w=list.findIndex(f=>side(f)===team&&!dead(f));outro={t:0,w:w<0?team:w,id}}
+    else{const team=me?0:1,list=all(),score=i=>stats[i].k*10-stats[i].d,w=list.map((f,i)=>i).filter(i=>side(list[i])===team).sort((a,b)=>score(b)-score(a))[0];outro={t:0,w:w===undefined?team:w,id}}
    },1600);
   }
  }
